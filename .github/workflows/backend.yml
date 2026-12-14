@@ -28,6 +28,6 @@ jobs:
           pip install -r requirements-dev.txt
       - name: Run tests
         working-directory: apps/api
-        run: pytest
+        run: PYTHONPATH=. pytest
       - name: Lint
         run: ruff check apps/api
