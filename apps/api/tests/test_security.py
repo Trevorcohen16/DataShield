@@ -1,5 +1,6 @@
 import hashlib
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
@@ -23,7 +24,11 @@ def test_authentication_rejects_missing_key_when_required(monkeypatch):
 def test_authentication_accepts_matching_key(monkeypatch):
     monkeypatch.setenv("DATASHIELD_REQUIRE_AUTH", "true")
     monkeypatch.setenv("DATASHIELD_API_KEY_SHA256", hashlib.sha256(b"test-key").hexdigest())
-    response = client.post("/api/v1/inspect", headers={"X-API-Key": "test-key"}, json={"text": "hello"})
+    response = client.post(
+        "/api/v1/inspect",
+        headers={"X-API-Key": "test-key"},
+        json={"text": "hello"},
+    )
     assert response.status_code == 200
 
 
@@ -42,6 +47,5 @@ def test_rate_limiter_enforces_sliding_window():
 
 
 def test_rate_limiter_rejects_invalid_configuration():
-    import pytest
     with pytest.raises(ValueError):
         InMemoryRateLimiter(limit=0)
