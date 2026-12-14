@@ -4,6 +4,7 @@ from functools import lru_cache
 from typing import Any
 
 from app.detection.models import Detection
+from app.detection.policy import InspectionPolicy
 from app.detection.recognizers import (
     detect_international_phones,
     detect_secrets,
@@ -65,7 +66,11 @@ def apply_redactions(text: str, detections: list[Detection]) -> str:
     return protected
 
 
-def inspect_and_redact(text: str) -> tuple[str, list[dict[str, Any]]]:
+def inspect_and_redact(
+    text: str,
+    policy: InspectionPolicy | None = None,
+) -> tuple[str, list[dict[str, Any]]]:
+    active_policy = policy or InspectionPolicy()
     analyzer = _get_analyzer()
     presidio_results = analyzer.analyze(text=text, language="en")
 
@@ -78,12 +83,11 @@ def inspect_and_redact(text: str) -> tuple[str, list[dict[str, Any]]]:
             detector="presidio",
         )
         for result in presidio_results
-        if float(result.score) >= 0.4
     ]
     detections.extend(detect_secrets(text))
     detections.extend(detect_international_phones(text))
     detections.extend(detect_ugandan_phones(text))
-    detections = _remove_overlaps(detections)
+    detections = _remove_overlaps(active_policy.select(detections))
 
     protected_text = apply_redactions(text, detections)
     findings = [
