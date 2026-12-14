@@ -7,14 +7,19 @@ import threading
 import time
 from collections import defaultdict, deque
 
-from fastapi import Header, HTTPException, Request
+from fastapi import Depends, Header, HTTPException, Request
+from sqlalchemy.orm import Session
+
+from app.db import get_db
+from app.services.api_keys import AuthenticatedAPIKey, authenticate_api_key
 
 
 def require_api_key(
     request: Request,
     x_api_key: str | None = Header(default=None, alias="X-API-Key"),
 ) -> None:
-    """Validate an API key against a SHA-256 digest stored in the environment."""
+    """Validate the temporary environment-configured key used in local mode."""
+    del request
     required = os.getenv("DATASHIELD_REQUIRE_AUTH", "false").lower() == "true"
     expected_digest = os.getenv("DATASHIELD_API_KEY_SHA256", "").strip().lower()
     if not required and not expected_digest:
@@ -37,6 +42,39 @@ def require_api_key(
             detail="A valid API key is required",
             headers={"WWW-Authenticate": "ApiKey"},
         )
+
+
+def api_key_auth(required_scope: str):
+    """Build a dependency that authenticates DB keys or legacy local credentials."""
+
+    def dependency(
+        request: Request,
+        x_api_key: str | None = Header(default=None, alias="X-API-Key"),
+        session: Session = Depends(get_db),
+    ) -> AuthenticatedAPIKey | None:
+        database_auth_enabled = (
+            os.getenv("DATASHIELD_DATABASE_AUTH_ENABLED", "false").lower() == "true"
+        )
+        if not database_auth_enabled:
+            require_api_key(request, x_api_key)
+            return None
+
+        authenticated = authenticate_api_key(session, x_api_key)
+        if authenticated is None:
+            raise HTTPException(
+                status_code=401,
+                detail="A valid API key is required",
+                headers={"WWW-Authenticate": "ApiKey"},
+            )
+        if required_scope not in authenticated.scopes:
+            raise HTTPException(
+                status_code=403,
+                detail="The API key does not grant the required permission",
+            )
+        session.commit()
+        return authenticated
+
+    return dependency
 
 
 class InMemoryRateLimiter:
@@ -69,9 +107,11 @@ rate_limiter = InMemoryRateLimiter(
 )
 
 
-def enforce_rate_limit(request: Request) -> None:
+def enforce_rate_limit(request: Request, identity: str | None = None) -> None:
+    """Limit authenticated keys separately; use client IP in local legacy mode."""
     client_host = request.client.host if request.client else "unknown"
-    if not rate_limiter.check(client_host):
+    rate_limit_key = f"key:{identity}" if identity else f"ip:{client_host}"
+    if not rate_limiter.check(rate_limit_key):
         raise HTTPException(
             status_code=429,
             detail="Rate limit exceeded. Try again later.",
