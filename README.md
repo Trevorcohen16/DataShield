@@ -10,7 +10,7 @@
 - Extensible secret recognizers.
 - Text redaction and replacement.
 - Versioned REST API.
-- Python and TypeScript SDKs (planned).
+- Python SDK (early alpha); TypeScript SDK (planned).
 - Self-hosted deployment (planned).
 
 ## Repository layout
@@ -96,3 +96,23 @@ PYTHONPATH=. python -m evaluation.run_benchmark
 It reports exact-span precision, recall and F1 against synthetic examples.
 This is a development smoke test only: the dataset is small, synthetic, and
 not representative of all languages, formats, or real-world traffic.
+
+
+## Python SDK (early alpha)
+
+The initial Python client is available in `packages/python-sdk`:
+
+```bash
+pip install ./packages/python-sdk
+```
+
+```python
+from datashield import DataShield
+
+with DataShield(base_url="http://localhost:8000") as client:
+    result = client.inspect("Contact jane@example.com")
+    protected = client.anonymize("Contact jane@example.com")
+    print(protected.protected_text)
+```
+
+See [Python SDK documentation](packages/python-sdk/README.md). The SDK is an early client for the current API contract; authentication is not yet implemented, and the API must not be exposed publicly without appropriate access controls.
