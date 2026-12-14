@@ -5,6 +5,7 @@ on:
     paths:
       - "apps/api/**"
       - "docs/SECURITY_CONFIGURATION.md"
+      - "docs/MULTI_TENANT_SECURITY.md"
       - "packages/python-sdk/**"
       - "packages/typescript-sdk/**"
       - "requirements-dev.txt"
@@ -13,7 +14,10 @@ on:
   pull_request:
     paths:
       - "apps/api/**"
+      - "docs/SECURITY_CONFIGURATION.md"
+      - "docs/MULTI_TENANT_SECURITY.md"
       - "packages/python-sdk/**"
+      - "packages/typescript-sdk/**"
       - "requirements-dev.txt"
       - "pyproject.toml"
       - ".github/workflows/backend.yml"
@@ -38,6 +42,9 @@ jobs:
       - name: Run backend tests
         working-directory: apps/api
         run: PYTHONPATH=. pytest
+      - name: Check Alembic migration configuration
+        working-directory: apps/api
+        run: alembic upgrade head --sql
       - name: Run SDK tests
         run: pytest packages/python-sdk/tests
       - uses: actions/setup-node@v4
