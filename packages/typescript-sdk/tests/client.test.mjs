@@ -16,7 +16,24 @@ test("inspect sends versioned request and returns findings", async () => {
   const result = await client.inspect("test", { minConfidence: 0.7 });
   assert.equal(request.url, "https://example.test/api/v1/inspect");
   assert.equal(JSON.parse(request.init.body).min_confidence, 0.7);
+  assert.equal(request.init.headers["X-API-Key"], undefined);
   assert.equal(result.inspected_characters, 4);
+});
+
+test("configured API key is sent in the authentication header", async () => {
+  let request;
+  const client = new DataShield({
+    baseUrl: "https://example.test",
+    apiKey: "ds_test_key",
+    fetch: async (url, init) => {
+      request = { url, init };
+      return Response.json({
+        findings: [], inspected_characters: 4, warning: "Best effort",
+      });
+    },
+  });
+  await client.inspect("test");
+  assert.equal(request.init.headers["X-API-Key"], "ds_test_key");
 });
 
 test("anonymize returns protected text", async () => {
