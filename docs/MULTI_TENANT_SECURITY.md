@@ -2,9 +2,11 @@
 
 ## Current milestone
 
-The organization/API-key database schema, Alembic migration, and isolated credential lifecycle service are implemented and covered by tests. The service supports issuance, digest-only storage, scope checks, expiry, revocation, organization suspension checks, and last-use timestamps.
+The organization/API-key database schema, Alembic migration, credential lifecycle service, and data-plane HTTP authentication dependency are implemented. The privacy endpoints can authenticate database-backed keys, enforce `inspect` and `anonymize` scopes, reject revoked/expired keys and suspended organizations, update last-use timestamps, and rate-limit by key identity.
 
-**The HTTP API still uses the temporary environment-configured single-key authenticator.** Database-backed credentials are not yet wired into request dependencies, and there are no public organization or key-management endpoints. Do not treat the new service as a production-ready key management interface.
+Database-backed authentication is enabled explicitly with `DATASHIELD_DATABASE_AUTH_ENABLED=true`. It does not fall back to the temporary global-key mode. Apply the database migration and provision organization keys before enabling it.
+
+There are **not yet any public organization-provisioning or key-management HTTP endpoints**. Credential issuance and revocation are currently service-layer operations for trusted backend code and administrative tooling. Do not expose these functions directly to untrusted clients.
 
 ## Tenant model
 
@@ -26,9 +28,9 @@ The lifecycle service generates a credential using 256 bits of cryptographically
 
 Never log or persist the raw key. The issuance caller must display it once and must not include it in analytics, error reports, or audit events.
 
-## Scopes
+## Scopes and authorization
 
-The supported data-plane scopes are `inspect` and `anonymize`. A credential must not implicitly gain permissions that are not explicitly assigned. Management operations require separate administrative authorization, not these data-plane scopes.
+The supported data-plane scopes are `inspect` and `anonymize`. A credential must not implicitly gain permissions that are not explicitly assigned. Management operations require separate administrative authorization, not these data-plane scopes. The current HTTP API does not expose management routes.
 
 ## Migrations
 
@@ -41,14 +43,13 @@ alembic upgrade head
 
 Set `DATASHIELD_DATABASE_URL` to the target PostgreSQL connection string before running migrations. The checked-in docker-compose credentials are for local development only.
 
-## Security requirements before enabling database-backed keys
+## Remaining security work before public launch
 
+- Add separately authorized organization provisioning and key-management endpoints.
+- Use a dedicated administrative identity/provider; never reuse data-plane API keys for management.
+- Add audit events for key creation, revocation, rotation, and organization suspension without recording secrets.
 - Use TLS and a secrets manager for database credentials.
 - Restrict database network access and use a least-privilege application role.
-- Never log raw API keys, request bodies, or sensitive text.
-- Wire authentication to a request-scoped database session and remove the legacy global-key mode only after a safe migration plan.
-- Rate-limit by authenticated key/tenant with a shared store.
-- Ensure all customer-owned queries are tenant-scoped.
-- Add authenticated key-management endpoints with separate admin authorization.
-- Audit key lifecycle events without recording secrets.
+- Rate-limit using a shared store and consider organization-level quotas.
+- Ensure every future customer-owned query is tenant-scoped.
 - Keep database backups encrypted and access-controlled.
