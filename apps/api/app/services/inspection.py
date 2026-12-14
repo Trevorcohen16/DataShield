@@ -52,6 +52,43 @@ def _remove_overlaps(items: list[Detection]) -> list[Detection]:
     return accepted
 
 
+def detect_sensitive_data(
+    text: str,
+    policy: InspectionPolicy | None = None,
+) -> list[Detection]:
+    """Return sensitive spans without retaining or returning matched values."""
+    active_policy = policy or InspectionPolicy()
+    presidio_results = _get_analyzer().analyze(text=text, language="en")
+
+    detections = [
+        Detection(
+            entity_type=result.entity_type,
+            start=result.start,
+            end=result.end,
+            confidence=float(result.score),
+            detector="presidio",
+        )
+        for result in presidio_results
+    ]
+    detections.extend(detect_secrets(text))
+    detections.extend(detect_international_phones(text))
+    detections.extend(detect_ugandan_phones(text))
+    return _remove_overlaps(active_policy.select(detections))
+
+
+def findings_for_inspection(detections: list[Detection]) -> list[dict[str, Any]]:
+    return [
+        {
+            "entity_type": item.entity_type,
+            "start": item.start,
+            "end": item.end,
+            "confidence": round(item.confidence, 4),
+            "action": "detected",
+        }
+        for item in detections
+    ]
+
+
 def apply_redactions(text: str, detections: list[Detection]) -> str:
     """Replace spans from right to left so earlier offsets remain valid."""
     protected = text
@@ -70,32 +107,9 @@ def inspect_and_redact(
     text: str,
     policy: InspectionPolicy | None = None,
 ) -> tuple[str, list[dict[str, Any]]]:
-    active_policy = policy or InspectionPolicy()
-    analyzer = _get_analyzer()
-    presidio_results = analyzer.analyze(text=text, language="en")
-
-    detections = [
-        Detection(
-            entity_type=result.entity_type,
-            start=result.start,
-            end=result.end,
-            confidence=float(result.score),
-            detector="presidio",
-        )
-        for result in presidio_results
-    ]
-    detections.extend(detect_secrets(text))
-    detections.extend(detect_international_phones(text))
-    detections.extend(detect_ugandan_phones(text))
-    detections = _remove_overlaps(active_policy.select(detections))
-
-    protected_text = apply_redactions(text, detections)
+    detections = detect_sensitive_data(text, policy)
     findings = [
-        {
-            "entity_type": item.entity_type,
-            "confidence": round(item.confidence, 4),
-            "action": "replaced",
-        }
-        for item in detections
+        {**item, "action": "replaced"}
+        for item in findings_for_inspection(detections)
     ]
-    return protected_text, findings
+    return apply_redactions(text, detections), findings
