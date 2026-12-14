@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - "apps/api/**"
+      - "docs/SECURITY_CONFIGURATION.md"
       - "packages/python-sdk/**"
       - "packages/typescript-sdk/**"
       - "requirements-dev.txt"
