@@ -1,7 +1,6 @@
 """API credential issuance and verification primitives.
 
-These functions are not wired into the public API routes yet. Callers must
-commit successful mutations using their request-scoped SQLAlchemy session.
+Callers must commit successful mutations using their request-scoped session.
 """
 from __future__ import annotations
 
@@ -53,8 +52,11 @@ def create_api_key(
     requested_scopes = frozenset(scopes)
     if not requested_scopes or not requested_scopes <= ALLOWED_SCOPES:
         raise ValueError("API key scopes must be inspect and/or anonymize")
-    if expires_at is not None and expires_at <= _utc_now():
-        raise ValueError("API key expiry must be in the future")
+    if expires_at is not None:
+        if expires_at.tzinfo is None or expires_at.utcoffset() is None:
+            raise ValueError("API key expiry must include a timezone")
+        if expires_at <= _utc_now():
+            raise ValueError("API key expiry must be in the future")
 
     organization = session.get(Organization, organization_id)
     if organization is None or organization.status != "active":
