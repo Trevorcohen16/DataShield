@@ -77,3 +77,22 @@ python -m spacy download en_core_web_sm
 Then run the API from `apps/api` with `uvicorn app.main:app --reload`.
 The model is used locally by the API; DataShield does not send inspected text
 to a third-party detection service.
+
+
+## Detection policies and evaluation
+
+The API's internal `InspectionPolicy` supports a minimum confidence threshold
+and an optional entity allowlist. Confidence scores are heuristic detector
+scores, not calibrated probabilities. The default policy is intentionally
+conservative about API complexity and currently applies a 0.4 threshold.
+
+A small synthetic benchmark is available from the backend directory:
+
+```bash
+cd apps/api
+PYTHONPATH=. python -m evaluation.run_benchmark
+```
+
+It reports exact-span precision, recall and F1 against synthetic examples.
+This is a development smoke test only: the dataset is small, synthetic, and
+not representative of all languages, formats, or real-world traffic.
