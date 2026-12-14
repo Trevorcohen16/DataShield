@@ -1,4 +1,4 @@
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI, Request
 
 from app.detection.policy import InspectionPolicy
 from app.schemas import (
@@ -8,6 +8,7 @@ from app.schemas import (
     InspectionRequest,
     InspectionResponse,
 )
+from app.security import enforce_rate_limit, require_api_key
 from app.services.inspection import (
     detect_sensitive_data,
     findings_for_inspection,
@@ -42,7 +43,12 @@ def health() -> dict[str, str]:
     tags=["privacy"],
     summary="Detect sensitive information without modifying the text",
 )
-def inspect(payload: InspectionRequest) -> InspectionResponse:
+def inspect(
+    payload: InspectionRequest,
+    request: Request,
+    _: None = Depends(require_api_key),
+) -> InspectionResponse:
+    enforce_rate_limit(request)
     detections = detect_sensitive_data(payload.text, _policy_from_request(payload))
     return InspectionResponse(
         findings=[Finding(**item) for item in findings_for_inspection(detections)],
@@ -60,7 +66,12 @@ def inspect(payload: InspectionRequest) -> InspectionResponse:
     tags=["privacy"],
     summary="Replace detected sensitive information",
 )
-def anonymize(payload: AnonymizeRequest) -> AnonymizeResponse:
+def anonymize(
+    payload: AnonymizeRequest,
+    request: Request,
+    _: None = Depends(require_api_key),
+) -> AnonymizeResponse:
+    enforce_rate_limit(request)
     protected_text, findings = inspect_and_redact(
         payload.text,
         _policy_from_request(payload),
