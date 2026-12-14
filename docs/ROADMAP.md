@@ -1,49 +1,81 @@
-# Roadmap
+# DataShield roadmap
+
+This roadmap distinguishes implemented foundations from production-ready capabilities. A checked box means code and tests exist; it does not imply that the system has been deployed or independently security-audited.
 
 ## Milestone 0 — Repository foundation
-- [x] Initial repository structure and core docs
+
+- [x] Initial repository structure and core documentation
 - [x] FastAPI application skeleton
 - [x] Local PostgreSQL and Redis services
-- [ ] CI validation and dependency lockfiles
+- [x] CI validation for backend, SDKs, benchmark, and lint
+- [ ] Dependency lockfiles and reproducible release builds
 - [ ] Verify clean installation on supported environments
 
 ## Milestone 1 — Reliable text inspection
+
 - [x] Define entity allowlist and confidence thresholds
-- [ ] Add secret recognizers with synthetic fixtures
+- [x] Add initial secret recognizers with synthetic fixtures
 - [x] Add deterministic redaction policies
 - [x] Add initial synthetic exact-span precision/recall benchmark
-- [ ] Add request limits and safe error handling
+- [x] Add request input limits
+- [ ] Expand labelled datasets and measure per-entity false positives/negatives
+- [ ] Improve multilingual and country-specific coverage
+- [ ] Add stable public error envelope
 
 ## Milestone 2 — Developer integration
-- [ ] Versioned API contract
-- [ ] Python and TypeScript SDKs
-- [ ] Integration examples
 
-## Milestone 3 — Dashboard
+- [x] Versioned API contract
+- [x] Python SDK
+- [x] TypeScript SDK
+- [x] SDK API-key configuration
+- [x] Integration tests and usage documentation
+- [ ] Publish versioned SDK packages and compatibility policy
+- [ ] Add more integration examples
+
+## Milestone 3 — Identity and tenant foundation
+
+- [x] PostgreSQL organization and API-key models
+- [x] Alembic migrations
+- [x] Secure API-key generation and digest-only persistence
+- [x] Scope-aware database authentication
+- [x] Key expiry, revocation, and organization suspension checks
+- [x] Separate bootstrap administrator authentication
+- [x] Organization creation and API-key issue/revoke endpoints
+- [x] Privacy-safe administrative audit events
+- [x] Per-key in-process rate limiting
+- [ ] Operator identity provider and role-based access control
+- [ ] Shared Redis rate limiting and organization quotas
+- [ ] Tenant isolation tests for every future customer-owned resource
+- [ ] Key rotation overlap and automated expiry workflows
+
+## Milestone 4 — Developer dashboard
+
 - [ ] Scanner playground
-- [ ] API key lifecycle
-- [ ] Scan metadata history (no raw text)
+- [ ] Organization and API-key management UI
+- [ ] One-time key display and rotation UX
+- [ ] Scan metadata history without raw text
 - [ ] Policy editor
+- [ ] Usage and quota views
 
-## Milestone 4 — Hardening
-- [ ] Authentication and authorization
-- [ ] Rate limiting and quotas
-- [ ] Tenant isolation
-- [ ] Security testing and dependency review
-- [ ] Deployment runbooks
+## Milestone 5 — Production hardening
 
-## Later
+- [ ] Threat-model review and independent security assessment
+- [ ] Privacy-safe observability and audit retention policy
+- [ ] Abuse controls, gateway limits, and distributed rate limiting
+- [ ] Backup/restore and disaster recovery runbooks
+- [ ] Production deployment with managed PostgreSQL and secrets management
+- [ ] Security and dependency scanning in CI
+- [ ] Load and resilience testing
+
+## Later product capabilities
+
 - [ ] Document processing
 - [ ] Explicit AI provider adapters
-- [ ] Encrypted, short-lived placeholder restoration
-- [ ] Organization and business edition
-
+- [ ] Encrypted, scoped, short-lived placeholder restoration
+- [ ] Commercial edition and organization billing
 
 ## Current implementation checkpoint
 
-- [x] Initial secret-pattern recognizers
-- [x] Initial Uganda phone validation
-- [x] Unified detection spans and deterministic overlap handling
-- [x] Offset-safe redaction
-- [x] Explicit international phone-number recognition\n- [ ] Broader international PII evaluation
-- [x] Initial synthetic precision/recall benchmark
+The repository has a working best-effort inspection/anonymization API, Python and TypeScript SDKs, initial recognizers, synthetic evaluation, PostgreSQL models/migrations, database-backed scoped API authentication, and bootstrap administrative endpoints.
+
+The application is still an early-stage development project. It has not been deployed as a production service, has not undergone an independent security audit, and the in-memory rate limiter is not suitable for horizontally scaled production use. Detection coverage remains incomplete.
