@@ -2,7 +2,7 @@
 
 ## Authentication modes
 
-Local development keeps authentication disabled by default. The API supports two explicit authentication modes.
+Local development keeps authentication disabled by default. The API supports database-backed organization keys, a temporary single-key compatibility mode, and a separate bootstrap administrator credential.
 
 ### Database-backed organization keys
 
@@ -13,7 +13,7 @@ For an environment with migrated PostgreSQL tables and issued organization keys,
 
 When database authentication is enabled, `X-API-Key` is looked up in the `api_keys` table. The API checks the stored digest, key status, expiration, organization status, and endpoint scope. Missing, unknown, expired, revoked, or suspended-organization credentials receive HTTP 401. A valid key without the required `inspect` or `anonymize` scope receives HTTP 403.
 
-**Database authentication does not fall back to the legacy global key.** If the database is unavailable, requests fail rather than silently accepting another credential mode. Apply the Alembic migration before enabling this setting.
+**Database authentication does not fall back to the legacy global key.** If the database is unavailable, requests fail rather than silently accepting another credential mode. Apply all Alembic migrations before enabling this setting.
 
 ### Temporary single-key mode
 
@@ -32,19 +32,30 @@ python -c "import hashlib; print(hashlib.sha256(b'REPLACE_WITH_RANDOM_KEY').hexd
 
 If legacy authentication is required but no digest is configured, protected endpoints fail closed with HTTP 503. Missing or incorrect keys receive HTTP 401. The health endpoint remains public and reveals no configuration.
 
+### Bootstrap administrator credential
+
+Administrative routes require a separate credential:
+
+- `DATASHIELD_ADMIN_API_KEY_SHA256=<lowercase SHA-256 hex digest of a high-entropy admin secret>`
+- Header: `X-DataShield-Admin-Key`
+
+Generate the secret using a cryptographically secure generator, calculate its SHA-256 digest, and store the digest in a secrets manager or protected deployment environment. Never reuse a customer API key as the administrator credential. If the digest is absent, administrative routes fail closed with HTTP 503; missing or incorrect credentials receive HTTP 401.
+
+This is a bootstrap operator credential, not a complete human identity and access management system. Keep the admin routes behind a private network, VPN, or tightly restricted gateway, rotate the secret, and do not expose it in browser or mobile code. Before offering self-service administration, replace or wrap this mechanism with an audited identity provider, role-based access control, and per-operator audit identity.
+
 ## Rate limiting
 
-The current implementation allows 60 requests per API key per 60-second sliding window in database-auth mode, or per client IP in legacy/local mode. Configure with `DATASHIELD_RATE_LIMIT` and `DATASHIELD_RATE_WINDOW_SECONDS`.
+The current implementation allows 60 requests per API key per 60-second sliding window in database-auth mode, or per client IP in legacy/local and administrative modes. Configure with `DATASHIELD_RATE_LIMIT` and `DATASHIELD_RATE_WINDOW_SECONDS`.
 
 **Limitation:** this limiter is in-memory and local to one process. It resets on restart and does not coordinate workers or replicas. Use a shared Redis-backed limiter or gateway limits before horizontal scaling. Deploy behind a correctly configured trusted proxy; do not blindly trust forwarded-IP headers.
 
 ## Before public launch
 
 - Terminate TLS and use HTTPS for all remote clients.
-- Keep API keys and database credentials in a secrets manager.
+- Keep API keys, administrator credentials, and database credentials in a secrets manager.
+- Restrict administrative routes at the network/gateway layer.
 - Never put private API keys in browser code or public mobile bundles.
 - Configure gateway body-size limits and request timeouts.
-- Add separately authorized organization and key-management endpoints.
-- Use shared rate limiting for multiple workers/replicas.
+- Use shared rate limiting for multiple workers/replicas and consider organization-level quotas.
 - Keep request bodies and API keys out of logs and traces.
 - Monitor aggregate status and latency without recording submitted text.
