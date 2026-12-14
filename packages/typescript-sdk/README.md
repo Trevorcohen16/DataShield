@@ -21,7 +21,8 @@ npm install ./packages/typescript-sdk
 import { DataShield } from "@datashield/sdk";
 
 const shield = new DataShield({
-  baseUrl: "http://localhost:8000",
+  baseUrl: "https://api.example.com",
+  apiKey: process.env.DATASHIELD_API_KEY,
   timeoutMs: 10_000,
 });
 
@@ -33,6 +34,8 @@ const protectedResult = await shield.anonymize("Contact jane@example.com");
 console.log(protectedResult.protected_text);
 ```
 
+The optional `apiKey` setting sends the key in the `X-API-Key` header. Keep keys in trusted server-side environments; never expose a private API key in browser code or a public client bundle.
+
 The client uses the built-in Fetch API and has no runtime dependencies. It sends data only when `inspect` or `anonymize` is explicitly called. It does not log or persist submitted text. Use HTTPS for remote deployments.
 
 ## Errors
@@ -42,7 +45,7 @@ The client uses the built-in Fetch API and has no runtime dependencies. It sends
 - Network and abort errors from Fetch propagate to the caller.
 - Input validation errors are thrown locally as `TypeError`.
 
-Authentication is not included because the server does not yet implement API authentication. Do not expose an unauthenticated API publicly. Detection is best-effort, not a guarantee that all sensitive data will be found.
+Detection is best-effort, not a guarantee that all sensitive data will be found.
 
 ## Development
 
