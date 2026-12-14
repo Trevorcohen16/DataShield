@@ -26,6 +26,7 @@ export type AnonymizationResult = {
 export type DataShieldOptions = {
   baseUrl: string;
   timeoutMs?: number;
+  apiKey?: string;
   fetch?: typeof fetch;
 };
 
@@ -49,6 +50,7 @@ export class DataShieldProtocolError extends Error {
 export class DataShield {
   private readonly baseUrl: string;
   private readonly timeoutMs: number;
+  private readonly apiKey?: string;
   private readonly fetchImpl: typeof fetch;
 
   constructor(options: DataShieldOptions) {
@@ -58,6 +60,7 @@ export class DataShield {
       ? normalized
       : `${normalized}/api/v1`;
     this.timeoutMs = options.timeoutMs ?? 10_000;
+    this.apiKey = options.apiKey;
     if (!Number.isFinite(this.timeoutMs) || this.timeoutMs <= 0) {
       throw new TypeError("timeoutMs must be a positive number");
     }
@@ -94,12 +97,18 @@ export class DataShield {
     if (options.minConfidence !== undefined) body.min_confidence = options.minConfidence;
     if (options.entityAllowlist !== undefined) body.entity_allowlist = options.entityAllowlist;
 
+    const headers: Record<string, string> = {
+      "content-type": "application/json",
+      accept: "application/json",
+    };
+    if (this.apiKey) headers["X-API-Key"] = this.apiKey;
+
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), this.timeoutMs);
     try {
       const response = await this.fetchImpl(`${this.baseUrl}${path}`, {
         method: "POST",
-        headers: { "content-type": "application/json", accept: "application/json" },
+        headers,
         body: JSON.stringify(body),
         signal: controller.signal,
       });
