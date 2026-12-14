@@ -21,9 +21,11 @@ class DataShield:
         base_url: str = "http://localhost:8000",
         *,
         timeout: float = 10.0,
+        api_key: str | None = None,
         http_client: httpx.Client | None = None,
     ) -> None:
         self.base_url = base_url.rstrip("/")
+        self._api_key = api_key
         self._owns_client = http_client is None
         self._http = http_client or httpx.Client(timeout=timeout)
 
@@ -67,8 +69,13 @@ class DataShield:
         return payload
 
     def _post(self, path: str, payload: dict) -> dict:
+        headers = {"X-API-Key": self._api_key} if self._api_key else None
         try:
-            response = self._http.post(f"{self.base_url}{path}", json=payload)
+            response = self._http.post(
+                f"{self.base_url}{path}",
+                json=payload,
+                headers=headers,
+            )
         except httpx.HTTPError:
             # Preserve the transport exception without copying request data.
             raise
