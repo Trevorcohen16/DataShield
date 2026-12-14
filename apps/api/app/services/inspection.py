@@ -7,7 +7,9 @@ from typing import Any
 def _get_engines() -> tuple[Any, Any]:
     from presidio_analyzer import AnalyzerEngine
     from presidio_anonymizer import AnonymizerEngine
+
     return AnalyzerEngine(), AnonymizerEngine()
+
 
 def inspect_and_redact(text: str) -> tuple[str, list[dict[str, Any]]]:
     analyzer, anonymizer = _get_engines()
