@@ -44,6 +44,34 @@ def require_api_key(
         )
 
 
+def require_admin_key(
+    x_admin_key: str | None = Header(
+        default=None,
+        alias="X-DataShield-Admin-Key",
+    ),
+) -> None:
+    """Verify the separately configured bootstrap administrator credential."""
+    expected_digest = os.getenv("DATASHIELD_ADMIN_API_KEY_SHA256", "").strip().lower()
+    if not expected_digest:
+        raise HTTPException(
+            status_code=503,
+            detail="Administrative authentication is not configured",
+        )
+    if not x_admin_key:
+        raise HTTPException(
+            status_code=401,
+            detail="A valid administrator credential is required",
+            headers={"WWW-Authenticate": "ApiKey"},
+        )
+    supplied_digest = hashlib.sha256(x_admin_key.encode("utf-8")).hexdigest()
+    if not hmac.compare_digest(supplied_digest, expected_digest):
+        raise HTTPException(
+            status_code=401,
+            detail="A valid administrator credential is required",
+            headers={"WWW-Authenticate": "ApiKey"},
+        )
+
+
 def api_key_auth(required_scope: str):
     """Build a dependency that authenticates DB keys or legacy local credentials."""
 
