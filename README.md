@@ -63,3 +63,17 @@ The initial custom recognizers cover selected GitHub token formats, AWS access
 key IDs, bearer-style credentials, password/secret assignments, and valid
 Ugandan phone numbers. Coverage is intentionally incomplete and will expand
 through measured tests rather than claims of universal detection.
+
+
+### Backend setup
+
+The English PII adapter uses Presidio with spaCy's small English model. After
+installing `requirements-dev.txt`, install the model once:
+
+```bash
+python -m spacy download en_core_web_sm
+```
+
+Then run the API from `apps/api` with `uvicorn app.main:app --reload`.
+The model is used locally by the API; DataShield does not send inspected text
+to a third-party detection service.
