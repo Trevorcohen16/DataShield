@@ -1,24 +1,42 @@
-from fastapi import Depends, FastAPI, Request
+from fastapi import Depends, FastAPI, HTTPException, Request, status
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
 
+from app.db import get_db
 from app.detection.policy import InspectionPolicy
+from app.models import APIKey, AuditEvent, Organization
 from app.schemas import (
+    APIKeyCreateRequest,
+    APIKeyCreatedResponse,
+    APIKeyRevokedResponse,
     AnonymizeRequest,
     AnonymizeResponse,
     Finding,
     InspectionRequest,
     InspectionResponse,
+    OrganizationCreateRequest,
+    OrganizationResponse,
 )
-from app.security import api_key_auth, enforce_rate_limit
-from app.services.api_keys import AuthenticatedAPIKey
+from app.security import (
+    api_key_auth,
+    enforce_rate_limit,
+    require_admin_key,
+)
+from app.services.api_keys import (
+    AuthenticatedAPIKey,
+    create_api_key,
+    revoke_api_key,
+)
 from app.services.inspection import (
+    detect_sensitive_data,
     findings_for_inspection,
     inspect_and_redact,
-    detect_sensitive_data,
 )
 
 app = FastAPI(
     title="DataShield API",
-    version="0.3.0",
+    version="0.4.0",
     description=(
         "Early-stage privacy inspection API. Detection is best-effort "
         "and the service is not production-ready."
@@ -30,6 +48,27 @@ def _policy_from_request(payload: InspectionRequest) -> InspectionPolicy:
     return InspectionPolicy(
         min_confidence=payload.min_confidence,
         entity_allowlist=frozenset(payload.entity_allowlist or []),
+    )
+
+
+def _record_admin_event(
+    session: Session,
+    *,
+    organization_id: str | None,
+    action: str,
+    resource_type: str,
+    resource_id: str,
+    details: dict,
+) -> None:
+    session.add(
+        AuditEvent(
+            organization_id=organization_id,
+            actor_type="bootstrap_admin_key",
+            action=action,
+            resource_type=resource_type,
+            resource_id=resource_id,
+            details=details,
+        )
     )
 
 
@@ -82,3 +121,141 @@ def anonymize(
         findings=[Finding(**item) for item in findings],
         warning="Best-effort detection only; review results before relying on them.",
     )
+
+
+@app.post(
+    "/api/v1/admin/organizations",
+    response_model=OrganizationResponse,
+    status_code=status.HTTP_201_CREATED,
+    tags=["administration"],
+    summary="Create an organization",
+)
+def create_organization(
+    payload: OrganizationCreateRequest,
+    request: Request,
+    _: None = Depends(require_admin_key),
+    session: Session = Depends(get_db),
+) -> OrganizationResponse:
+    enforce_rate_limit(request)
+    name = payload.name.strip()
+    if not name:
+        raise HTTPException(status_code=422, detail="Organization name cannot be blank")
+
+    organization = Organization(name=name, slug=payload.slug)
+    session.add(organization)
+    try:
+        session.flush()
+        _record_admin_event(
+            session,
+            organization_id=organization.id,
+            action="organization.created",
+            resource_type="organization",
+            resource_id=organization.id,
+            details={"slug": organization.slug},
+        )
+        session.commit()
+    except IntegrityError as exc:
+        session.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail="An organization with this slug already exists",
+        ) from exc
+
+    return OrganizationResponse(
+        id=organization.id,
+        name=organization.name,
+        slug=organization.slug,
+        status=organization.status,
+        created_at=organization.created_at,
+    )
+
+
+@app.post(
+    "/api/v1/admin/organizations/{organization_id}/keys",
+    response_model=APIKeyCreatedResponse,
+    status_code=status.HTTP_201_CREATED,
+    tags=["administration"],
+    summary="Issue an organization API key; the secret is returned once",
+)
+def issue_organization_api_key(
+    organization_id: str,
+    payload: APIKeyCreateRequest,
+    request: Request,
+    _: None = Depends(require_admin_key),
+    session: Session = Depends(get_db),
+) -> APIKeyCreatedResponse:
+    enforce_rate_limit(request)
+    organization = session.get(Organization, organization_id)
+    if organization is None:
+        raise HTTPException(status_code=404, detail="Organization not found")
+    if organization.status != "active":
+        raise HTTPException(status_code=409, detail="Organization is not active")
+
+    try:
+        record, raw_key = create_api_key(
+            session,
+            organization_id=organization_id,
+            name=payload.name,
+            scopes=set(payload.scopes),
+            expires_at=payload.expires_at,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    _record_admin_event(
+        session,
+        organization_id=organization_id,
+        action="api_key.created",
+        resource_type="api_key",
+        resource_id=record.id,
+        details={
+            "name": record.name,
+            "key_prefix": record.key_prefix,
+            "scopes": record.scopes,
+            "expires_at": record.expires_at.isoformat() if record.expires_at else None,
+        },
+    )
+    session.commit()
+    return APIKeyCreatedResponse(
+        id=record.id,
+        name=record.name,
+        key_prefix=record.key_prefix,
+        api_key=raw_key,
+        scopes=record.scopes,
+        created_at=record.created_at,
+        expires_at=record.expires_at,
+        warning="Copy this API key now. It will not be shown again.",
+    )
+
+
+@app.delete(
+    "/api/v1/admin/keys/{key_id}",
+    response_model=APIKeyRevokedResponse,
+    tags=["administration"],
+    summary="Revoke an API key",
+)
+def revoke_organization_api_key(
+    key_id: str,
+    request: Request,
+    _: None = Depends(require_admin_key),
+    session: Session = Depends(get_db),
+) -> APIKeyRevokedResponse:
+    enforce_rate_limit(request)
+    record = session.get(APIKey, key_id)
+    if record is None:
+        raise HTTPException(status_code=404, detail="API key not found")
+
+    was_active = record.revoked_at is None
+    if not revoke_api_key(session, key_id):
+        raise HTTPException(status_code=404, detail="API key not found")
+    if was_active:
+        _record_admin_event(
+            session,
+            organization_id=record.organization_id,
+            action="api_key.revoked",
+            resource_type="api_key",
+            resource_id=record.id,
+            details={"key_prefix": record.key_prefix, "name": record.name},
+        )
+    session.commit()
+    return APIKeyRevokedResponse(id=key_id, revoked=True)
