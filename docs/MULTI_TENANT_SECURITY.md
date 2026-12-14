@@ -2,7 +2,9 @@
 
 ## Current milestone
 
-This milestone introduces the persistent schema only. The API still uses the temporary environment-configured single-key authenticator. Organization provisioning, key issuance, key verification against PostgreSQL, revocation endpoints, and tenant-aware usage accounting are not enabled yet.
+The organization/API-key database schema, Alembic migration, and isolated credential lifecycle service are implemented and covered by tests. The service supports issuance, digest-only storage, scope checks, expiry, revocation, organization suspension checks, and last-use timestamps.
+
+**The HTTP API still uses the temporary environment-configured single-key authenticator.** Database-backed credentials are not yet wired into request dependencies, and there are no public organization or key-management endpoints. Do not treat the new service as a production-ready key management interface.
 
 ## Tenant model
 
@@ -20,11 +22,13 @@ Each API key record contains:
 - Creation, expiry, last-use, and revocation timestamps.
 - An active flag for administrative suspension.
 
-The raw credential is intentionally absent from the schema. A future issuance flow should generate at least 256 bits of cryptographically secure randomness, display the complete key only once, and persist only its digest. Authentication should locate a record by prefix, hash the supplied key, compare digests in constant time, then reject inactive, revoked, expired, or suspended-organization credentials.
+The lifecycle service generates a credential using 256 bits of cryptographically secure randomness, returns the complete value only to the issuance caller, and persists only its SHA-256 digest. Authentication locates a record by its non-secret prefix, hashes the presented credential, compares digests in constant time, and rejects inactive, revoked, expired, or suspended-organization credentials.
+
+Never log or persist the raw key. The issuance caller must display it once and must not include it in analytics, error reports, or audit events.
 
 ## Scopes
 
-The initial intended scopes are `inspect` and `anonymize`. A credential must not implicitly gain permissions that are not explicitly assigned. Management operations should use separate administrative authorization, not these data-plane scopes.
+The supported data-plane scopes are `inspect` and `anonymize`. A credential must not implicitly gain permissions that are not explicitly assigned. Management operations require separate administrative authorization, not these data-plane scopes.
 
 ## Migrations
 
@@ -42,8 +46,9 @@ Set `DATASHIELD_DATABASE_URL` to the target PostgreSQL connection string before 
 - Use TLS and a secrets manager for database credentials.
 - Restrict database network access and use a least-privilege application role.
 - Never log raw API keys, request bodies, or sensitive text.
+- Wire authentication to a request-scoped database session and remove the legacy global-key mode only after a safe migration plan.
 - Rate-limit by authenticated key/tenant with a shared store.
 - Ensure all customer-owned queries are tenant-scoped.
-- Add key creation, one-time display, revocation, expiry, and rotation tests.
+- Add authenticated key-management endpoints with separate admin authorization.
 - Audit key lifecycle events without recording secrets.
 - Keep database backups encrypted and access-controlled.
