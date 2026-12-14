@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from pydantic import BaseModel, Field
 
 
@@ -29,3 +31,42 @@ class AnonymizeResponse(BaseModel):
     protected_text: str
     findings: list[Finding]
     warning: str
+
+
+class OrganizationCreateRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=160)
+    slug: str = Field(
+        min_length=2,
+        max_length=80,
+        pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$",
+    )
+
+
+class OrganizationResponse(BaseModel):
+    id: str
+    name: str
+    slug: str
+    status: str
+    created_at: datetime
+
+
+class APIKeyCreateRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+    scopes: list[str] = Field(min_length=1, max_length=2)
+    expires_at: datetime | None = None
+
+
+class APIKeyCreatedResponse(BaseModel):
+    id: str
+    name: str
+    key_prefix: str
+    api_key: str
+    scopes: list[str]
+    created_at: datetime
+    expires_at: datetime | None
+    warning: str
+
+
+class APIKeyRevokedResponse(BaseModel):
+    id: str
+    revoked: bool
