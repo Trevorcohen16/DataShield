@@ -4,7 +4,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
 from app.db import Base
-from app.models import APIKey, Organization
+from app.models import Organization
 from app.services.api_keys import (
     authenticate_api_key,
     create_api_key,
