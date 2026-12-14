@@ -7,7 +7,7 @@ This roadmap distinguishes implemented foundations from production-ready capabil
 - [x] Initial repository structure and core documentation
 - [x] FastAPI application skeleton
 - [x] Local PostgreSQL and Redis services
-- [x] CI validation for backend, SDKs, benchmark, and lint
+- [x] CI validation for backend, SDKs, web build, benchmark, and lint
 - [ ] Dependency lockfiles and reproducible release builds
 - [ ] Verify clean installation on supported environments
 
@@ -50,7 +50,10 @@ This roadmap distinguishes implemented foundations from production-ready capabil
 
 ## Milestone 4 — Developer dashboard
 
-- [ ] Scanner playground
+- [x] Responsive dashboard shell and navigation
+- [x] Honest disconnected-state and security setup checklist
+- [x] Dashboard typecheck and production build added to CI
+- [ ] Scanner playground connected to the API
 - [ ] Organization and API-key management UI
 - [ ] One-time key display and rotation UX
 - [ ] Scan metadata history without raw text
@@ -76,6 +79,6 @@ This roadmap distinguishes implemented foundations from production-ready capabil
 
 ## Current implementation checkpoint
 
-The repository has a working best-effort inspection/anonymization API, Python and TypeScript SDKs, initial recognizers, synthetic evaluation, PostgreSQL models/migrations, database-backed scoped API authentication, and bootstrap administrative endpoints.
+The repository has a working best-effort inspection/anonymization API, Python and TypeScript SDKs, initial recognizers, synthetic evaluation, PostgreSQL models/migrations, database-backed scoped API authentication, bootstrap administrative endpoints, and the first responsive dashboard shell.
 
-The application is still an early-stage development project. It has not been deployed as a production service, has not undergone an independent security audit, and the in-memory rate limiter is not suitable for horizontally scaled production use. Detection coverage remains incomplete.
+The dashboard is not yet connected to live tenant data or administrative APIs. It intentionally shows no fabricated metrics. The application is still an early-stage development project: it has not been deployed as a production service, has not undergone an independent security audit, and the in-memory rate limiter is not suitable for horizontally scaled production use. Detection coverage remains incomplete.
