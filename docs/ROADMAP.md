@@ -37,3 +37,13 @@
 - [ ] Explicit AI provider adapters
 - [ ] Encrypted, short-lived placeholder restoration
 - [ ] Organization and business edition
+
+
+## Current implementation checkpoint
+
+- [x] Initial secret-pattern recognizers
+- [x] Initial Uganda phone validation
+- [x] Unified detection spans and deterministic overlap handling
+- [x] Offset-safe redaction
+- [ ] Broader international phone and PII evaluation
+- [ ] Synthetic precision/recall benchmark suite
