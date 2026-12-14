@@ -39,6 +39,9 @@ jobs:
         run: PYTHONPATH=. pytest
       - name: Run SDK tests
         run: pytest packages/python-sdk/tests
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
       - name: Test TypeScript SDK
         working-directory: packages/typescript-sdk
         run: |
