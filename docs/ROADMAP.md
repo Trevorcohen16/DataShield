@@ -45,5 +45,5 @@
 - [x] Initial Uganda phone validation
 - [x] Unified detection spans and deterministic overlap handling
 - [x] Offset-safe redaction
-- [ ] Broader international phone and PII evaluation
+- [x] Explicit international phone-number recognition\n- [ ] Broader international PII evaluation
 - [ ] Synthetic precision/recall benchmark suite
