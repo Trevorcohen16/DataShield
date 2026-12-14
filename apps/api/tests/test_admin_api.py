@@ -8,7 +8,7 @@ from sqlalchemy.pool import StaticPool
 
 from app.db import Base, get_db
 from app.main import app
-from app.models import APIKey, AuditEvent, Organization
+from app.models import APIKey, AuditEvent
 
 ADMIN_KEY = "datashield-test-admin-secret"
 
