@@ -1,0 +1,51 @@
+# DataShield
+
+**An open-source privacy firewall for applications that inspect and protect sensitive data before sending it to external services.**
+
+> Status: early development — not production-ready. Detection is probabilistic; a clean scan is not proof that content contains no sensitive information.
+
+## Initial scope
+
+- PII detection through Microsoft Presidio.
+- Extensible secret recognizers.
+- Text redaction and replacement.
+- Versioned REST API.
+- Python and TypeScript SDKs (planned).
+- Self-hosted deployment (planned).
+
+## Repository layout
+
+- `apps/api/` — FastAPI service
+- `apps/web/` — Next.js dashboard scaffold
+- `engine/` — detection and anonymization modules
+- `packages/` — SDKs (planned)
+- `docs/` — architecture, threat model and roadmap
+
+## Backend quick start
+
+Requires Python 3.11+.
+
+```bash
+python -m venv .venv
+# Activate the virtual environment, then:
+pip install -r requirements-dev.txt
+cd apps/api
+uvicorn app.main:app --reload
+```
+
+API docs: `http://localhost:8000/docs`.
+
+## Principles
+
+1. Minimize collection and retention of original sensitive content.
+2. Never log raw prompts, credentials, or detected values.
+3. Keep detection providers replaceable.
+4. Require explicit application integration; do not silently intercept traffic.
+5. Treat detection as best-effort, not a security guarantee.
+6. Ship tests and documentation with every feature.
+
+See [Architecture](docs/ARCHITECTURE.md), [Threat Model](docs/THREAT_MODEL.md), [Roadmap](docs/ROADMAP.md), [Contributing](CONTRIBUTING.md), and [Security](SECURITY.md).
+
+## License
+
+Apache-2.0. See [LICENSE](LICENSE).
