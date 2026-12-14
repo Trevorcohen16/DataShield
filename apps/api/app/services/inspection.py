@@ -9,10 +9,21 @@ from app.detection.recognizers import detect_secrets, detect_ugandan_phones
 
 @lru_cache(maxsize=1)
 def _get_analyzer() -> Any:
-    """Create Presidio's analyzer lazily so importing the API stays lightweight."""
+    """Create Presidio's analyzer lazily with a documented, lightweight English model."""
     from presidio_analyzer import AnalyzerEngine
+    from presidio_analyzer.nlp_engine import NlpEngineProvider
 
-    return AnalyzerEngine()
+    provider = NlpEngineProvider(
+        nlp_configuration={
+            "nlp_engine_name": "spacy",
+            "models": [{"lang_code": "en", "model_name": "en_core_web_sm"}],
+        }
+    )
+    nlp_engine = provider.create_engine()
+    return AnalyzerEngine(
+        nlp_engine=nlp_engine,
+        supported_languages=["en"],
+    )
 
 
 def _remove_overlaps(items: list[Detection]) -> list[Detection]:
@@ -28,7 +39,7 @@ def _remove_overlaps(items: list[Detection]) -> list[Detection]:
     )
     accepted: list[Detection] = []
     for item in ordered:
-        if item.start < 0 or item.end > 1_000_000 or item.start >= item.end:
+        if item.start < 0 or item.end <= item.start:
             continue
         if accepted and item.start < accepted[-1].end:
             continue
