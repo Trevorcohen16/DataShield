@@ -8,10 +8,10 @@
 - [ ] Verify clean installation on supported environments
 
 ## Milestone 1 — Reliable text inspection
-- [ ] Define entity allowlist and confidence thresholds
+- [x] Define entity allowlist and confidence thresholds
 - [ ] Add secret recognizers with synthetic fixtures
-- [ ] Add deterministic redaction policies
-- [ ] Add precision/recall benchmark
+- [x] Add deterministic redaction policies
+- [x] Add initial synthetic exact-span precision/recall benchmark
 - [ ] Add request limits and safe error handling
 
 ## Milestone 2 — Developer integration
@@ -46,4 +46,4 @@
 - [x] Unified detection spans and deterministic overlap handling
 - [x] Offset-safe redaction
 - [x] Explicit international phone-number recognition\n- [ ] Broader international PII evaluation
-- [ ] Synthetic precision/recall benchmark suite
+- [x] Initial synthetic precision/recall benchmark
