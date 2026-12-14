@@ -50,13 +50,35 @@ def detect_secrets(text: str) -> list[Detection]:
     return _remove_overlaps(detections)
 
 
-def detect_ugandan_phones(text: str) -> list[Detection]:
-    """Detect valid Ugandan phone numbers; accepts +256 and national formats."""
+def detect_international_phones(text: str) -> list[Detection]:
+    """Detect valid phone numbers written with an explicit international + prefix."""
     detections: list[Detection] = []
-    for match in re.finditer(r"(?<!\w)(?:\+?\d[\d ()-]{6,}\d)(?!\w)", text):
-        candidate = match.group(0).strip()
+    pattern = r"(?<![\w+])\+\d[\d ()-]{5,}\d(?!\w)"
+    for match in re.finditer(pattern, text):
         try:
-            number = phonenumbers.parse(candidate, "UG")
+            number = phonenumbers.parse(match.group(0), None)
+        except phonenumbers.NumberParseException:
+            continue
+        if phonenumbers.is_valid_number(number):
+            detections.append(
+                Detection(
+                    entity_type="PHONE_NUMBER",
+                    start=match.start(),
+                    end=match.end(),
+                    confidence=0.98,
+                    detector="phone-libphonenumber",
+                )
+            )
+    return _remove_overlaps(detections)
+
+
+def detect_ugandan_phones(text: str) -> list[Detection]:
+    """Detect valid Ugandan national-format numbers beginning with 0."""
+    detections: list[Detection] = []
+    pattern = r"(?<!\w)0\d[\d ()-]{5,}\d(?!\w)"
+    for match in re.finditer(pattern, text):
+        try:
+            number = phonenumbers.parse(match.group(0), "UG")
         except phonenumbers.NumberParseException:
             continue
         if number.country_code == 256 and phonenumbers.is_valid_number(number):
