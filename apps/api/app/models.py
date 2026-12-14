@@ -1,4 +1,4 @@
-"""Persistent organization and API credential models."""
+"""Persistent organization, API credential, and audit models."""
 from __future__ import annotations
 
 import uuid
@@ -88,3 +88,28 @@ class APIKey(Base):
     )
 
     organization: Mapped[Organization] = relationship(back_populates="api_keys")
+
+
+class AuditEvent(Base):
+    """Administrative audit record that never stores credential secrets."""
+
+    __tablename__ = "audit_events"
+    __table_args__ = (
+        Index("ix_audit_events_organization_id", "organization_id"),
+        Index("ix_audit_events_created_at", "created_at"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_id)
+    organization_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("organizations.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    actor_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    action: Mapped[str] = mapped_column(String(80), nullable=False)
+    resource_type: Mapped[str] = mapped_column(String(40), nullable=False)
+    resource_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    details: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utc_now
+    )
