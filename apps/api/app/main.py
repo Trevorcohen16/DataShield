@@ -1,5 +1,4 @@
 from fastapi import Depends, FastAPI, HTTPException, Request, status
-from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -18,11 +17,7 @@ from app.schemas import (
     OrganizationCreateRequest,
     OrganizationResponse,
 )
-from app.security import (
-    api_key_auth,
-    enforce_rate_limit,
-    require_admin_key,
-)
+from app.security import api_key_auth, enforce_rate_limit, require_admin_key
 from app.services.api_keys import (
     AuthenticatedAPIKey,
     create_api_key,
