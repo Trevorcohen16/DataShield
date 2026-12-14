@@ -15,6 +15,6 @@ CASES = [
     },
     {
         "text": "Use password=not-a-real-secret-123 in the example.",
-        "expected": {(6, 37, "PASSWORD_ASSIGNMENT")},
+        "expected": {(4, 34, "PASSWORD_ASSIGNMENT")},
     },
 ]
