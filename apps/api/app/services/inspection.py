@@ -4,7 +4,7 @@ from functools import lru_cache
 from typing import Any
 
 from app.detection.models import Detection
-from app.detection.recognizers import detect_secrets, detect_ugandan_phones
+from app.detection.recognizers import (\n    detect_international_phones,\n    detect_secrets,\n    detect_ugandan_phones,\n)
 
 
 @lru_cache(maxsize=1)
@@ -77,7 +77,7 @@ def inspect_and_redact(text: str) -> tuple[str, list[dict[str, Any]]]:
         if float(result.score) >= 0.4
     ]
     detections.extend(detect_secrets(text))
-    detections.extend(detect_ugandan_phones(text))
+    detections.extend(detect_international_phones(text))\n    detections.extend(detect_ugandan_phones(text))
     detections = _remove_overlaps(detections)
 
     protected_text = apply_redactions(text, detections)
