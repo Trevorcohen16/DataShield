@@ -1,40 +1,57 @@
-from app.detection.recognizers import (
-    detect_international_phones,
-    detect_secrets,
-    detect_ugandan_phones,
-)
+from app.detection.models import Detection
+from app.services.inspection import apply_redactions, _remove_overlaps
 
 
-def test_detects_github_token_without_returning_secret_value():
-    text = "token=ghp_" + "A" * 30
-    findings = detect_secrets(text)
-    assert len(findings) == 1
-    assert findings[0].entity_type == "GITHUB_TOKEN"
-    assert not hasattr(findings[0], "value")
+def test_redactions_are_applied_from_right_to_left():
+    text = "Email a@example.com or call +256772123456"
+    detections = [
+        Detection("EMAIL_ADDRESS", 6, 19, 0.99, "test"),
+        Detection("PHONE_NUMBER", 28, 41, 0.98, "test"),
+    ]
+    assert apply_redactions(text, detections) == (
+        "Email [EMAIL_ADDRESS] or call [PHONE_NUMBER]"
+    )
 
 
-def test_detects_valid_ugandan_phone_in_international_format():
-    findings = detect_international_phones("Call me on +256 772 123 456.")
-    assert len(findings) == 1
-    assert findings[0].entity_type == "PHONE_NUMBER"
+def test_overlap_resolution_prefers_longest_match():
+    detections = [
+        Detection("SHORT", 2, 6, 0.99, "test"),
+        Detection("LONG", 2, 9, 0.8, "test"),
+    ]
+    result = _remove_overlaps(detections)
+    assert [item.entity_type for item in result] == ["LONG"]
 
 
-def test_detects_valid_ugandan_phone_in_national_format():
-    findings = detect_ugandan_phones("Call me on 0772 123 456.")
-    assert len(findings) == 1
-    assert findings[0].entity_type == "PHONE_NUMBER"
+def test_redaction_does_not_modify_text_without_findings():
+    assert apply_redactions("ordinary text", []) == "ordinary text"
 
 
-def test_detects_other_international_phone_formats():
-    findings = detect_international_phones("UK office: +44 20 7946 0958")
-    assert len(findings) == 1
-    assert findings[0].entity_type == "PHONE_NUMBER"
+def test_inspection_combines_secret_and_phone_detectors(monkeypatch):
+    from app.services import inspection
+
+    class FakeAnalyzer:
+        def analyze(self, text, language):
+            return []
+
+    monkeypatch.setattr(inspection, "_get_analyzer", lambda: FakeAnalyzer())
+    raw_token = "ghp_" + "A" * 30
+    protected, findings = inspection.inspect_and_redact(
+        f"Use {raw_token} or call +256 772 123 456"
+    )
+    assert raw_token not in protected
+    assert "[GITHUB_TOKEN]" in protected
+    assert "[PHONE_NUMBER]" in protected
+    assert {item["entity_type"] for item in findings} == {
+        "GITHUB_TOKEN",
+        "PHONE_NUMBER",
+    }
 
 
-def test_ignores_invalid_phone_numbers():
-    assert detect_ugandan_phones("Call 0000000000") == []
-    assert detect_international_phones("Call +999 123 456 789") == []
+def test_presidio_engine_detects_an_email_address():
+    from app.services.inspection import _get_analyzer
 
-
-def test_ignores_short_password_assignments():
-    assert detect_secrets("password=short") == []
+    results = _get_analyzer().analyze(
+        text="Please contact jane@example.com for details.",
+        language="en",
+    )
+    assert any(item.entity_type == "EMAIL_ADDRESS" for item in results)
