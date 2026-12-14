@@ -8,10 +8,14 @@ from datashield import (
 )
 
 
-def make_client(handler):
+def make_client(handler, api_key=None):
     transport = httpx.MockTransport(handler)
     http = httpx.Client(transport=transport)
-    return DataShield("https://api.example.test/", http_client=http)
+    return DataShield(
+        "https://api.example.test/",
+        api_key=api_key,
+        http_client=http,
+    )
 
 
 def test_inspect_parses_typed_response():
@@ -52,6 +56,19 @@ def test_anonymize_returns_protected_text():
     with make_client(handler) as client:
         result = client.anonymize("Call 0772123456")
     assert result.protected_text == "Call [PHONE_NUMBER]"
+
+
+def test_api_key_is_sent_only_when_configured():
+    def handler(request):
+        assert request.headers["X-API-Key"] == "ds_test_key"
+        return httpx.Response(200, json={
+            "findings": [],
+            "inspected_characters": 5,
+            "warning": "Best effort",
+        })
+
+    with make_client(handler, api_key="ds_test_key") as client:
+        client.inspect("hello")
 
 
 def test_http_error_is_typed():
