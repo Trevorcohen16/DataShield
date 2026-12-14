@@ -27,3 +27,21 @@ def test_policy_can_allow_only_selected_entity_types():
 def test_policy_rejects_invalid_confidence_threshold():
     with pytest.raises(ValueError):
         InspectionPolicy(min_confidence=1.1)
+
+
+def test_policy_can_be_passed_into_inspection(monkeypatch):
+    from app.services import inspection
+
+    class FakeAnalyzer:
+        def analyze(self, text, language):
+            return []
+
+    monkeypatch.setattr(inspection, "_get_analyzer", lambda: FakeAnalyzer())
+    text = "Contact jane@example.com or +256 772 123 456"
+    protected, findings = inspection.inspect_and_redact(
+        text,
+        InspectionPolicy(entity_allowlist=frozenset({"PHONE_NUMBER"})),
+    )
+    assert "jane@example.com" in protected
+    assert "[PHONE_NUMBER]" in protected
+    assert [item["entity_type"] for item in findings] == ["PHONE_NUMBER"]
