@@ -4,7 +4,7 @@ from app.detection.recognizers import (
     detect_secrets,
     detect_ugandan_phones,
 )
-from app.evaluation.synthetic_cases import CASES
+from evaluation.synthetic_cases import CASES
 from app.services.inspection import _get_analyzer
 
 
