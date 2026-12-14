@@ -11,6 +11,7 @@ on:
     paths:
       - "apps/api/**"
       - "requirements-dev.txt"
+      - "pyproject.toml"
       - ".github/workflows/backend.yml"
 
 jobs:
