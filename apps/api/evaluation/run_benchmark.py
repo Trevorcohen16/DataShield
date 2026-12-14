@@ -5,7 +5,7 @@ from app.detection.recognizers import (
     detect_ugandan_phones,
 )
 from app.evaluation.synthetic_cases import CASES
-from app.services.inspection import _get_analyzer, _remove_overlaps
+from app.services.inspection import _get_analyzer
 
 
 def main() -> None:
