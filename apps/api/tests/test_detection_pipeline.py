@@ -45,3 +45,13 @@ def test_inspection_combines_secret_and_phone_detectors(monkeypatch):
         "GITHUB_TOKEN",
         "PHONE_NUMBER",
     }
+
+
+def test_presidio_engine_detects_an_email_address():
+    from app.services.inspection import _get_analyzer
+
+    results = _get_analyzer().analyze(
+        text="Please contact jane@example.com for details.",
+        language="en",
+    )
+    assert any(item.entity_type == "EMAIL_ADDRESS" for item in results)
