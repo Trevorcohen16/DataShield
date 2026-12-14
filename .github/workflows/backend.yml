@@ -1,9 +1,10 @@
-name: Backend and SDK CI
+name: Backend, SDK and Web CI
 
 on:
   push:
     paths:
       - "apps/api/**"
+      - "apps/web/**"
       - "docs/SECURITY_CONFIGURATION.md"
       - "docs/MULTI_TENANT_SECURITY.md"
       - "packages/python-sdk/**"
@@ -14,6 +15,7 @@ on:
   pull_request:
     paths:
       - "apps/api/**"
+      - "apps/web/**"
       - "docs/SECURITY_CONFIGURATION.md"
       - "docs/MULTI_TENANT_SECURITY.md"
       - "packages/python-sdk/**"
@@ -55,6 +57,12 @@ jobs:
         run: |
           npm install
           npm test
+      - name: Check web application
+        working-directory: apps/web
+        run: |
+          npm install
+          npm run typecheck
+          npm run build
       - name: Run synthetic benchmark
         working-directory: apps/api
         run: PYTHONPATH=. python -m evaluation.run_benchmark
