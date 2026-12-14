@@ -2,11 +2,11 @@
 
 ## Current milestone
 
-The organization/API-key database schema, Alembic migration, credential lifecycle service, and data-plane HTTP authentication dependency are implemented. The privacy endpoints can authenticate database-backed keys, enforce `inspect` and `anonymize` scopes, reject revoked/expired keys and suspended organizations, update last-use timestamps, and rate-limit by key identity.
+The organization/API-key database schema, Alembic migrations, credential lifecycle service, data-plane authentication, and bootstrap administrative endpoints are implemented. Privacy endpoints authenticate database-backed keys, enforce `inspect` and `anonymize` scopes, reject revoked/expired keys and suspended organizations, update last-use timestamps, and rate-limit by key identity.
 
-Database-backed authentication is enabled explicitly with `DATASHIELD_DATABASE_AUTH_ENABLED=true`. It does not fall back to the temporary global-key mode. Apply the database migration and provision organization keys before enabling it.
+Trusted administrators can create organizations, issue organization-scoped keys, and revoke keys through separate administrative routes. These routes use `X-DataShield-Admin-Key`, configured independently from customer credentials. Administrative mutations are recorded in an audit table without raw credentials or submitted privacy text.
 
-There are **not yet any public organization-provisioning or key-management HTTP endpoints**. Credential issuance and revocation are currently service-layer operations for trusted backend code and administrative tooling. Do not expose these functions directly to untrusted clients.
+Database-backed data-plane authentication is enabled explicitly with `DATASHIELD_DATABASE_AUTH_ENABLED=true`. It does not fall back to the temporary global-key mode. Apply all database migrations before enabling it.
 
 ## Tenant model
 
@@ -26,11 +26,21 @@ Each API key record contains:
 
 The lifecycle service generates a credential using 256 bits of cryptographically secure randomness, returns the complete value only to the issuance caller, and persists only its SHA-256 digest. Authentication locates a record by its non-secret prefix, hashes the presented credential, compares digests in constant time, and rejects inactive, revoked, expired, or suspended-organization credentials.
 
-Never log or persist the raw key. The issuance caller must display it once and must not include it in analytics, error reports, or audit events.
+The raw API key is returned only in the successful issuance response. It cannot be retrieved later. Never log or persist the raw key.
 
-## Scopes and authorization
+## Administrative access
 
-The supported data-plane scopes are `inspect` and `anonymize`. A credential must not implicitly gain permissions that are not explicitly assigned. Management operations require separate administrative authorization, not these data-plane scopes. The current HTTP API does not expose management routes.
+Current administrative routes:
+
+- `POST /api/v1/admin/organizations`
+- `POST /api/v1/admin/organizations/{organization_id}/keys`
+- `DELETE /api/v1/admin/keys/{key_id}`
+
+They use a separate bootstrap administrator secret. This is intended for trusted operator tooling behind a private network, VPN, or restricted gateway. It is not yet a full human identity provider or fine-grained operator RBAC system. Do not expose this secret in frontend/mobile code or give it to customers.
+
+## Audit events
+
+The `audit_events` table records organization/key creation and key revocation with actor type, action, resource identifiers, safe metadata, and timestamps. It deliberately excludes raw API keys and request text. Audit events should be retained and monitored under an explicit operational retention policy.
 
 ## Migrations
 
@@ -45,9 +55,9 @@ Set `DATASHIELD_DATABASE_URL` to the target PostgreSQL connection string before 
 
 ## Remaining security work before public launch
 
-- Add separately authorized organization provisioning and key-management endpoints.
-- Use a dedicated administrative identity/provider; never reuse data-plane API keys for management.
-- Add audit events for key creation, revocation, rotation, and organization suspension without recording secrets.
+- Replace or wrap the bootstrap administrator secret with an identity provider and operator RBAC.
+- Add admin key rotation and an emergency break-glass procedure.
+- Add audit event retention, export, and tamper-resistance controls.
 - Use TLS and a secrets manager for database credentials.
 - Restrict database network access and use a least-privilege application role.
 - Rate-limit using a shared store and consider organization-level quotas.
