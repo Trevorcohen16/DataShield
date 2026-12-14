@@ -12,7 +12,13 @@ uvicorn app.main:app --reload
 
 The API is available at `http://localhost:8000`. Interactive OpenAPI documentation is available at `/docs`.
 
-## Endpoints
+## Authentication
+
+The privacy endpoints accept `X-API-Key`. In database-auth mode, each key belongs to one organization and must carry the endpoint's required scope.
+
+Administrative endpoints use a separate `X-DataShield-Admin-Key` header. This credential is configured independently and must never be distributed to ordinary API customers. Keep it in a secrets manager and restrict administrative routes at the network/gateway layer. See [security configuration](SECURITY_CONFIGURATION.md).
+
+## Privacy endpoints
 
 ### `POST /api/v1/inspect`
 
@@ -80,9 +86,50 @@ Response shape:
 }
 ```
 
+## Administrative endpoints
+
+All administrative routes require the separate `X-DataShield-Admin-Key` credential. They are intended for trusted operator tooling, not direct use by customer applications.
+
+### `POST /api/v1/admin/organizations`
+
+Creates an organization.
+
+Request:
+
+```json
+{
+  "name": "Acme Incorporated",
+  "slug": "acme-inc"
+}
+```
+
+The slug must contain lowercase letters/numbers separated by single hyphens. Duplicate slugs return `409 Conflict`.
+
+### `POST /api/v1/admin/organizations/{organization_id}/keys`
+
+Issues a key for an active organization.
+
+Request:
+
+```json
+{
+  "name": "Production backend",
+  "scopes": ["inspect", "anonymize"],
+  "expires_at": null
+}
+```
+
+The response contains the complete `api_key` exactly once. Copy it immediately into the customer's trusted server-side secret store. It cannot be retrieved later. Only the prefix and SHA-256 digest are persisted. Expiration, when supplied, must include a timezone and be in the future.
+
+### `DELETE /api/v1/admin/keys/{key_id}`
+
+Revokes a key immediately. Repeating the operation is safe and does not create duplicate revocation audit events.
+
+Administrative mutations create audit records containing action, resource identifiers, safe metadata, and timestamps. Audit records never include raw API keys or submitted privacy text.
+
 ## Policy fields
 
-Both endpoints accept:
+Both privacy endpoints accept:
 
 | Field | Type | Default | Meaning |
 |---|---|---:|---|
@@ -95,6 +142,12 @@ An empty or omitted allowlist means all detected entity types are eligible. The 
 ## Validation and errors
 
 Invalid request bodies and field values return FastAPI's standard `422 Unprocessable Entity` response. The API currently uses FastAPI's standard validation error format; a custom stable error envelope is a future compatibility milestone.
+
+- `401 Unauthorized`: missing or invalid API/admin credential.
+- `403 Forbidden`: valid data-plane key without the endpoint's required scope.
+- `404 Not Found`: unknown organization or API key.
+- `409 Conflict`: duplicate organization slug or inactive organization.
+- `503 Service Unavailable`: required authentication mode is not configured.
 
 ## Privacy and security notes
 
