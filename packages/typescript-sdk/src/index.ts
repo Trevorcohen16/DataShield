@@ -50,7 +50,7 @@ export class DataShieldProtocolError extends Error {
 export class DataShield {
   private readonly baseUrl: string;
   private readonly timeoutMs: number;
-  private readonly apiKey?: string;
+  private readonly apiKey: string | undefined;
   private readonly fetchImpl: typeof fetch;
 
   constructor(options: DataShieldOptions) {
