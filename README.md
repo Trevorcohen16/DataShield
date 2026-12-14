@@ -49,3 +49,17 @@ See [Architecture](docs/ARCHITECTURE.md), [Threat Model](docs/THREAT_MODEL.md), 
 ## License
 
 Apache-2.0. See [LICENSE](LICENSE).
+
+
+## Detection engine status
+
+The API currently combines Presidio's English-language PII recognizers with
+DataShield's initial secret-pattern and Uganda phone-number recognizers.
+Matches are replaced with typed placeholders such as `[EMAIL_ADDRESS]`.
+Detection is best-effort: validate output for your use case and never treat
+a clean scan as proof that content contains no sensitive information.
+
+The initial custom recognizers cover selected GitHub token formats, AWS access
+key IDs, bearer-style credentials, password/secret assignments, and valid
+Ugandan phone numbers. Coverage is intentionally incomplete and will expand
+through measured tests rather than claims of universal detection.
