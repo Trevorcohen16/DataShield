@@ -8,16 +8,17 @@ from app.schemas import (
     InspectionRequest,
     InspectionResponse,
 )
-from app.security import enforce_rate_limit, require_api_key
+from app.security import api_key_auth, enforce_rate_limit
+from app.services.api_keys import AuthenticatedAPIKey
 from app.services.inspection import (
-    detect_sensitive_data,
     findings_for_inspection,
     inspect_and_redact,
+    detect_sensitive_data,
 )
 
 app = FastAPI(
     title="DataShield API",
-    version="0.2.0",
+    version="0.3.0",
     description=(
         "Early-stage privacy inspection API. Detection is best-effort "
         "and the service is not production-ready."
@@ -46,9 +47,9 @@ def health() -> dict[str, str]:
 def inspect(
     payload: InspectionRequest,
     request: Request,
-    _: None = Depends(require_api_key),
+    auth: AuthenticatedAPIKey | None = Depends(api_key_auth("inspect")),
 ) -> InspectionResponse:
-    enforce_rate_limit(request)
+    enforce_rate_limit(request, auth.key_id if auth else None)
     detections = detect_sensitive_data(payload.text, _policy_from_request(payload))
     return InspectionResponse(
         findings=[Finding(**item) for item in findings_for_inspection(detections)],
@@ -69,9 +70,9 @@ def inspect(
 def anonymize(
     payload: AnonymizeRequest,
     request: Request,
-    _: None = Depends(require_api_key),
+    auth: AuthenticatedAPIKey | None = Depends(api_key_auth("anonymize")),
 ) -> AnonymizeResponse:
-    enforce_rate_limit(request)
+    enforce_rate_limit(request, auth.key_id if auth else None)
     protected_text, findings = inspect_and_redact(
         payload.text,
         _policy_from_request(payload),
