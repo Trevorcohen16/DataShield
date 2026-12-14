@@ -5,6 +5,7 @@ on:
     paths:
       - "apps/api/**"
       - "packages/python-sdk/**"
+      - "packages/typescript-sdk/**"
       - "requirements-dev.txt"
       - "pyproject.toml"
       - ".github/workflows/backend.yml"
@@ -38,6 +39,11 @@ jobs:
         run: PYTHONPATH=. pytest
       - name: Run SDK tests
         run: pytest packages/python-sdk/tests
+      - name: Test TypeScript SDK
+        working-directory: packages/typescript-sdk
+        run: |
+          npm install
+          npm test
       - name: Run synthetic benchmark
         working-directory: apps/api
         run: PYTHONPATH=. python -m evaluation.run_benchmark
