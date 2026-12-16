@@ -69,9 +69,10 @@ This roadmap distinguishes implemented foundations from production-ready capabil
 - [x] Honest disconnected-state and security setup checklist
 - [x] Dashboard typecheck and production build added to CI
 - [ ] Scanner playground connected to the API
-- [ ] Organization and API-key management UI
-- [ ] Connect BFF mutations to dashboard forms with one-time key display
-- [ ] One-time key display and rotation UX
+- [x] Organization and API-key management UI
+- [x] Connect BFF reads and mutations to dashboard forms with one-time key display
+- [x] One-time API-key display in component memory with copy action and explicit dismissal
+- [ ] Key rotation workflow and UX
 - [ ] Scan metadata history without raw text
 - [ ] Policy editor
 - [ ] Usage and quota views
@@ -97,4 +98,4 @@ This roadmap distinguishes implemented foundations from production-ready capabil
 
 The repository has a working best-effort inspection/anonymization API, Python and TypeScript SDKs, initial recognizers, synthetic evaluation, PostgreSQL models/migrations, database-backed scoped API authentication, bootstrap administrative endpoints, and the first responsive dashboard shell.
 
-The dashboard is not yet connected to live tenant data or administrative APIs. Better Auth server configuration, a sign-in route/page, the Admin plugin with explicit operator roles, a tested server-side role policy, session protection for the dashboard overview, and initial origin-checked BFF mutation routes for organization creation and API-key issue/revoke are implemented in code. The Better Auth schema is validated against a disposable PostgreSQL service in CI but has not been applied to a shared or production database; no first owner has been provisioned, and operator invitations, per-organization operator membership, BFF integration/security tests, and dashboard management UI remain pending. The dashboard intentionally shows no fabricated metrics. It is still an early-stage development project: it has not been deployed as a production service, has not undergone an independent security audit, and the in-memory rate limiter is not suitable for horizontally scaled production use. Detection coverage remains incomplete.
+The organization dashboard UI and server-side BFF routes are implemented, but they are not yet configured or integration-tested against a live FastAPI service or shared database. Better Auth server configuration, a sign-in route/page, the Admin plugin with explicit operator roles, a tested server-side role policy, session protection for the dashboard overview, and initial origin-checked BFF mutation routes for organization creation and API-key issue/revoke are implemented in code. The Better Auth schema is validated against a disposable PostgreSQL service in CI but has not been applied to a shared or production database; no first owner has been provisioned, and operator invitations, per-organization operator membership, BFF integration/security tests, and BFF integration/security tests remain pending. The dashboard intentionally shows no fabricated metrics. It is still an early-stage development project: it has not been deployed as a production service, has not undergone an independent security audit, and the in-memory rate limiter is not suitable for horizontally scaled production use. Detection coverage remains incomplete.
