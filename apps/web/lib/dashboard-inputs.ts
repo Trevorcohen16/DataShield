@@ -148,3 +148,64 @@ export function sanitizeAPIKeyRevokedResponse(value: unknown) {
   }
   return { id: value.id, revoked: true };
 }
+
+
+function isNullableDate(value: unknown): value is string | null {
+  return value === null || (
+    typeof value === "string" &&
+    Number.isFinite(Date.parse(value))
+  );
+}
+
+export function sanitizeOrganizationListResponse(value: unknown) {
+  if (!Array.isArray(value) || value.length > 100) return null;
+  const organizations = value.map(sanitizeOrganizationResponse);
+  if (organizations.some((item) => item === null)) return null;
+  return organizations;
+}
+
+export function sanitizeAPIKeyListResponse(value: unknown) {
+  if (!Array.isArray(value) || value.length > 100) return null;
+
+  const keys = value.map((item) => {
+    if (!isRecord(item)) return null;
+    if (
+      typeof item.id !== "string" ||
+      !isUUID(item.id) ||
+      typeof item.name !== "string" ||
+      item.name.length < 1 ||
+      item.name.length > 100 ||
+      typeof item.key_prefix !== "string" ||
+      item.key_prefix.length < 1 ||
+      item.key_prefix.length > 32 ||
+      !Array.isArray(item.scopes) ||
+      item.scopes.length < 1 ||
+      item.scopes.length > 2 ||
+      !item.scopes.every((scope) => scope === "inspect" || scope === "anonymize") ||
+      new Set(item.scopes).size !== item.scopes.length ||
+      typeof item.is_active !== "boolean" ||
+      typeof item.created_at !== "string" ||
+      !Number.isFinite(Date.parse(item.created_at)) ||
+      !isNullableDate(item.expires_at) ||
+      !isNullableDate(item.last_used_at) ||
+      !isNullableDate(item.revoked_at)
+    ) {
+      return null;
+    }
+
+    return {
+      id: item.id,
+      name: item.name,
+      key_prefix: item.key_prefix,
+      scopes: [...item.scopes],
+      is_active: item.is_active,
+      created_at: item.created_at,
+      expires_at: item.expires_at,
+      last_used_at: item.last_used_at,
+      revoked_at: item.revoked_at,
+    };
+  });
+
+  if (keys.some((item) => item === null)) return null;
+  return keys;
+}
