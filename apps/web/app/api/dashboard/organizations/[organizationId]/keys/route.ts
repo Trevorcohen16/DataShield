@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { callDataShieldAdminAPI } from "@/lib/dashboard-api";
-import { isUUID, parseAPIKeyInput } from "@/lib/dashboard-inputs";
+import {
+  isUUID,
+  parseAPIKeyInput,
+  sanitizeAPIKeyCreatedResponse,
+} from "@/lib/dashboard-inputs";
 import {
   authorizeDashboardMutation,
   dashboardJson,
@@ -40,7 +44,9 @@ export async function POST(
     input,
   );
   if (!result.ok) return dashboardJson({ error: result.error }, result.status);
+  const safeData = sanitizeAPIKeyCreatedResponse(result.data);
+  if (!safeData) return dashboardJson({ error: "The DataShield API returned an invalid key response." }, 502);
 
   // This response contains the raw API key. It is deliberately never cached.
-  return dashboardJson(result.data, result.status);
+  return dashboardJson(safeData, result.status);
 }
