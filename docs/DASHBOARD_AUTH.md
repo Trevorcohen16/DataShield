@@ -4,18 +4,18 @@
 
 Use Better Auth for dashboard operator identity, with PostgreSQL-backed sessions and server-side authorization. The Next.js application is the browser-facing boundary. The FastAPI bootstrap administrator credential remains server-only and is never sent to browser code.
 
-This is an operator console, not yet a self-service customer identity system. Initial roles:
+This is an operator console, not yet a self-service customer identity system. Better Auth's Admin plugin owns the persisted user role field. DataShield defines these roles in `apps/web/lib/auth-permissions.ts`:
 
-- `owner`: full workspace and operator administration.
-- `admin`: organization and API-key administration.
-- `viewer`: read-only access to permitted operational metadata.
+- `owner`: full workspace and operator administration; the only Better Auth administrative role.
+- `admin`: day-to-day dashboard administration with limited organization/API-key permissions.
+- `viewer`: read-only dashboard access.
 
-Every administrative operation must check the authenticated session and role on the server before forwarding a request to FastAPI.
+The role is managed by Better Auth and public sign-up is disabled. Every administrative operation must check the authenticated session and role/permission on the server before forwarding a request to FastAPI.
 
 ## Request flow
 
 1. The browser signs in through Better Auth. Session cookies are HttpOnly, Secure in production, SameSite=Lax, and scoped to the dashboard origin.
-2. A Next.js Route Handler reads and validates the session on the server.
+2. A Next.js Route Handler or Server Component reads and validates the session on the server.
 3. The handler performs role authorization and validates the request body.
 4. The handler forwards only the required operation to FastAPI using a server-only bootstrap credential.
 5. FastAPI continues to enforce its own admin-key authentication, database constraints, and audit events.
@@ -23,15 +23,24 @@ Every administrative operation must check the authenticated session and role on 
 
 The browser must never receive the bootstrap admin key, a database URL, or any secret-bearing environment variable. Do not use `NEXT_PUBLIC_` for secrets.
 
+## Role and permission model
+
+The Better Auth Admin plugin is configured with custom access control. Its built-in user/session administrative permissions are granted only to `owner`. DataShield dashboard permissions are separately defined for `owner`, `admin`, and `viewer`.
+
+The current `requireDashboardRole` helper validates the database-backed role against a closed allowlist and fails closed for unknown values. It protects the overview route. Future routes must use server-side permission checks appropriate to the operation; hiding a UI control is not authorization.
+
 ## Required implementation sequence
 
-1. Add Better Auth with a PostgreSQL adapter and explicit trusted origins.
-2. Add an operator role model and server-side authorization helpers. Do not trust role values supplied by the browser.
-3. Add server-only Next.js Route Handlers as a backend-for-frontend (BFF). Start with organization listing/creation and API-key issue/revoke flows.
-4. Add CSRF/origin protections appropriate to cookie-authenticated mutations, strict input validation, response allowlisting, and rate limits.
-5. Add one-time API-key display: show the raw key only in the immediate creation response, require an explicit copy acknowledgement, and never persist it in browser storage or application logs.
-6. Add audit correlation IDs and privacy-safe operational metadata. Never store inspected prompt text or detected values in dashboard history.
-7. Add integration tests for unauthenticated access, role boundaries, origin/CSRF rejection, secret non-disclosure, and revoked sessions.
+1. [x] Add Better Auth with a PostgreSQL adapter and explicit trusted origins.
+2. [x] Add the Admin plugin, explicit operator roles, and server-side authorization helper.
+3. [x] Add a CI schema smoke test using a disposable PostgreSQL 16 service.
+4. [ ] Review and apply the Better Auth schema to the intended shared/production database.
+5. [ ] Provision the first owner from a trusted operator environment with the supported CLI.
+6. [ ] Add server-only Next.js Route Handlers as a backend-for-frontend (BFF), beginning with organization listing/creation and API-key issue/revoke flows.
+7. [ ] Add CSRF/origin protections appropriate to cookie-authenticated mutations, strict input validation, response allowlisting, and rate limits.
+8. [ ] Add one-time API-key display: show the raw key only in the immediate creation response, require an explicit copy acknowledgement, and never persist it in browser storage or application logs.
+9. [ ] Add audit correlation IDs and privacy-safe operational metadata. Never store inspected prompt text or detected values in dashboard history.
+10. [ ] Add integration tests for unauthenticated access, role boundaries, origin/CSRF rejection, secret non-disclosure, and revoked sessions.
 
 ## Network and deployment boundary
 
@@ -56,38 +65,46 @@ The initial bootstrap administrator key is a temporary deployment credential, no
 - API keys are shown once and are not logged or persisted by the dashboard.
 - Security tests cover denied paths as well as successful paths.
 
+## Current code status
 
-## Current code status (initial scaffold)
-
-The web application now includes:
+The web application includes:
 
 - Better Auth server configuration backed by PostgreSQL.
+- Better Auth Admin plugin with custom `owner`, `admin`, and `viewer` roles.
 - HttpOnly session handling through Better Auth and the Next.js route handler.
 - Email/password sign-in with public sign-up disabled.
 - A server-only role authorization helper used by the dashboard overview route.
-- Server-side session gating on the dashboard overview; signed-out visitors are redirected to the sign-in page.
 - A sign-in page and environment-variable template.
-- CI-only placeholder environment variables for typecheck/build; they are not real credentials and do not connect to a database.
+- CI-only placeholder credentials and an ephemeral PostgreSQL service. CI applies the Better Auth schema to that disposable database and runs `check schema`; it never connects to a shared or production database.
 
-The dashboard overview remains a non-sensitive development shell, but its server-rendered page now requires a valid operator session and redirects signed-out visitors to `/sign-in`. The sign-in page and Better Auth route remain public authentication entry points. Administrative pages and BFF forwarding routes are not yet implemented. Do not expose organization or API-key administration until every route uses `requireDashboardRole` and the relevant role checks are tested.
+The dashboard overview remains a non-sensitive development shell, but its server-rendered page requires a valid operator session and redirects signed-out visitors to `/sign-in`. The sign-in page and Better Auth route remain public authentication entry points. Administrative pages and BFF forwarding routes are not yet implemented. Do not expose organization or API-key administration until every route uses the appropriate server-side authorization and its denied paths are tested.
 
 ## Local database setup
 
 1. Configure `apps/web/.env.local` from `.env.example` with a dedicated PostgreSQL connection string, a unique `BETTER_AUTH_SECRET` generated with `openssl rand -base64 32`, and the exact local dashboard origin.
-2. From `apps/web`, install dependencies and run `npx auth@latest migrate` to create Better Auth's user, session, account, and verification tables.
-3. Confirm the auth handler responds and test sign-in against the local database before deploying.
+2. From `apps/web`, install dependencies and run `npx auth@1.7.30 migrate --yes --config ./lib/auth.ts` against a local disposable database.
+3. Run `npx auth@1.7.30 check schema --config ./lib/auth.ts`.
+4. Confirm the auth handler responds and test sign-in against the local database.
 
 Use the same managed PostgreSQL service as the API only if connection limits and database permissions are planned. Prefer a dedicated database role with only the permissions Better Auth needs for its own tables. Do not reuse the FastAPI application's unrestricted database credentials in the browser; all database access remains server-side.
 
 ## Initial operator bootstrap
 
-Public sign-up is deliberately disabled. The first owner account provisioning flow is not yet automated. Until a dedicated, one-time bootstrap command is implemented, do not temporarily enable public sign-up on an internet-accessible deployment. The bootstrap procedure must create the first operator in a controlled environment, promote exactly that account to `owner` using a server-side administrative operation, verify the role, and restore sign-up-disabled configuration before any public exposure.
+Public sign-up is deliberately disabled. After the intended database schema has been reviewed and applied, create the first owner from a trusted operator environment using:
+
+```bash
+npx auth@1.7.30 create-admin --email <YOUR_OWNER_EMAIL> --name "DataShield Owner" --role owner --config ./lib/auth.ts
+```
+
+Let the CLI prompt for the password rather than placing it in shell history. Verify the persisted role and sign-in. Do not run this command until the database target, backup/recovery plan, and environment variables have been checked. See [OPERATOR_PROVISIONING.md](./OPERATOR_PROVISIONING.md).
 
 ## Remaining authentication work
 
-- Automated one-time owner bootstrap and operator invitation.
+- Apply the Better Auth schema to the intended shared/production database.
+- Provision and verify the first owner.
+- Audited operator invitations and role changes.
 - Email verification and password reset delivery configuration.
-- Tests for session persistence, role denial, and secret non-disclosure.
+- Integration tests for session persistence, role denial, and secret non-disclosure.
 - Protected dashboard route groups and server-side BFF handlers.
 - CSRF/origin and rate-limit tests for mutating routes.
-- Deployment-specific database migration and secret configuration.
+- Deployment-specific migration and secret configuration.
