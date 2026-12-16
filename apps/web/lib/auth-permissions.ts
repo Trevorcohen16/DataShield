@@ -33,6 +33,8 @@ export const adminRole = operatorAccessControl.newRole({
 
 export const viewerRole = operatorAccessControl.newRole({
   dashboard: ["read"],
+  organizations: ["read"],
+  apiKeys: ["read"],
 });
 
 export const operatorRoles = {
