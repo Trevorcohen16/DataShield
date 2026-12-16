@@ -90,6 +90,10 @@ Response shape:
 
 All administrative routes require the separate `X-DataShield-Admin-Key` credential. They are intended for trusted operator tooling, not direct use by customer applications.
 
+### `GET /api/v1/admin/organizations?limit=50&offset=0`
+
+Lists organization metadata, newest first. `limit` is 1–100 and `offset` is non-negative. The response includes only organization ID, name, slug, status, and creation time.
+
 ### `POST /api/v1/admin/organizations`
 
 Creates an organization.
@@ -104,6 +108,10 @@ Request:
 ```
 
 The slug must contain lowercase letters/numbers separated by single hyphens. Duplicate slugs return `409 Conflict`.
+
+### `GET /api/v1/admin/organizations/{organization_id}/keys?limit=50&offset=0`
+
+Lists safe key metadata for one organization, newest first. The response includes the key ID, name, non-secret prefix, scopes, active/revoked state, creation/expiry/last-use timestamps. It never returns the raw API key or its stored digest.
 
 ### `POST /api/v1/admin/organizations/{organization_id}/keys`
 
