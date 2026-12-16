@@ -41,6 +41,7 @@ describe("dashboard request validation", () => {
   it("requires an exact same-origin request", () => {
     expect(isSameOrigin("https://dashboard.example.com", "https://dashboard.example.com")).toBe(true);
     expect(isSameOrigin("https://evil.example", "https://dashboard.example.com")).toBe(false);
+    expect(isSameOrigin("https://dashboard.example.com/path", "https://dashboard.example.com")).toBe(false);
     expect(isSameOrigin(null, "https://dashboard.example.com")).toBe(false);
   });
 
