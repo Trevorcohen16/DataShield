@@ -36,7 +36,7 @@ The current `requireDashboardRole` helper validates the database-backed role aga
 3. [x] Add a CI schema smoke test using a disposable PostgreSQL 16 service.
 4. [ ] Review and apply the Better Auth schema to the intended shared/production database.
 5. [ ] Provision the first owner from a trusted operator environment with the supported CLI.
-6. [ ] Add server-only Next.js Route Handlers as a backend-for-frontend (BFF), beginning with organization listing/creation and API-key issue/revoke flows.
+6. [x] Add server-only Next.js BFF mutations for organization creation and API-key issue/revoke flows (organization listing remains pending).
 7. [ ] Add CSRF/origin protections appropriate to cookie-authenticated mutations, strict input validation, response allowlisting, and rate limits.
 8. [ ] Add one-time API-key display: show the raw key only in the immediate creation response, require an explicit copy acknowledgement, and never persist it in browser storage or application logs.
 9. [ ] Add audit correlation IDs and privacy-safe operational metadata. Never store inspected prompt text or detected values in dashboard history.
@@ -77,7 +77,7 @@ The web application includes:
 - A sign-in page and environment-variable template.
 - CI-only placeholder credentials and an ephemeral PostgreSQL service. CI applies the Better Auth schema to that disposable database and runs `check schema`; it never connects to a shared or production database.
 
-The dashboard overview remains a non-sensitive development shell, but its server-rendered page requires a valid operator session and redirects signed-out visitors to `/sign-in`. The sign-in page and Better Auth route remain public authentication entry points. Administrative pages and BFF forwarding routes are not yet implemented. Do not expose organization or API-key administration until every route uses the appropriate server-side authorization and its denied paths are tested.
+The dashboard overview remains a non-sensitive development shell, but its server-rendered page requires a valid operator session and redirects signed-out visitors to `/sign-in`. The sign-in page and Better Auth route remain public authentication entry points. The initial BFF mutation routes are implemented, but they have not yet been integration-tested against a live FastAPI service. Organization listing, UI screens, per-organization operator membership, and comprehensive denied-path/session tests remain pending. Do not treat the current global operator roles as tenant membership or expose these operations publicly before deployment configuration and security tests are complete.
 
 ## Local database setup
 
