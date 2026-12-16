@@ -323,7 +323,7 @@ export function OrganizationManager({ role }: { role: DashboardRole }) {
 
           {issuedKey && (
             <div className="issued-key-panel">
-              <div><strong>New API key — copy it now</strong><p>This secret is displayed once and is not stored in browser storage or shown in the key directory.</p></div>
+              <div><strong>New API key — copy it now</strong><p>{issuedKey.warning} This secret is not stored in browser storage or shown in the key directory.</p></div>
               <input aria-label="New API key" readOnly value={issuedKey.api_key} onFocus={(event) => event.currentTarget.select()} />
               <div className="issued-key-actions">
                 <button className="primary-button" type="button" onClick={() => void copyIssuedKey()}>{copied ? "Copied" : "Copy API key"}</button>
