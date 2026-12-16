@@ -154,3 +154,47 @@ def test_organization_slug_validation_rejects_unsafe_values(admin_client):
         json={"name": "Bad slug", "slug": "Bad Slug!"},
     )
     assert response.status_code == 422
+
+
+def test_admin_listing_returns_safe_organization_and_key_metadata(admin_client):
+    client, _ = admin_client
+    created = client.post(
+        "/api/v1/admin/organizations",
+        headers=admin_headers(),
+        json={"name": "Metadata Test", "slug": "metadata-test"},
+    )
+    assert created.status_code == 201
+    organization_id = created.json()["id"]
+
+    issued = client.post(
+        f"/api/v1/admin/organizations/{organization_id}/keys",
+        headers=admin_headers(),
+        json={"name": "Read-only metadata test", "scopes": ["inspect"]},
+    )
+    assert issued.status_code == 201
+    raw_key = issued.json()["api_key"]
+
+    organizations = client.get(
+        "/api/v1/admin/organizations?limit=10&offset=0",
+        headers=admin_headers(),
+    )
+    assert organizations.status_code == 200
+    assert any(item["id"] == organization_id for item in organizations.json())
+
+    keys = client.get(
+        f"/api/v1/admin/organizations/{organization_id}/keys",
+        headers=admin_headers(),
+    )
+    assert keys.status_code == 200
+    assert len(keys.json()) == 1
+    key_metadata = keys.json()[0]
+    assert key_metadata["name"] == "Read-only metadata test"
+    assert "api_key" not in key_metadata
+    assert "key_hash" not in key_metadata
+    assert raw_key not in str(key_metadata)
+
+    missing = client.get(
+        "/api/v1/admin/organizations/00000000-0000-4000-8000-000000000000/keys",
+        headers=admin_headers(),
+    )
+    assert missing.status_code == 404
