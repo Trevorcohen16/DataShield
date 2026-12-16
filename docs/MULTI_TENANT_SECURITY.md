@@ -32,9 +32,11 @@ The raw API key is returned only in the successful issuance response. It cannot 
 
 Current administrative routes:
 
-- `POST /api/v1/admin/organizations`
-- `POST /api/v1/admin/organizations/{organization_id}/keys`
-- `DELETE /api/v1/admin/keys/{key_id}`
+- `GET /api/v1/admin/organizations` — paginated organization metadata.
+- `POST /api/v1/admin/organizations` — create an organization.
+- `GET /api/v1/admin/organizations/{organization_id}/keys` — paginated safe key metadata, never raw credentials or digests.
+- `POST /api/v1/admin/organizations/{organization_id}/keys` — issue a key once.
+- `DELETE /api/v1/admin/keys/{key_id}` — revoke a key.
 
 They use a separate bootstrap administrator secret. This is intended for trusted operator tooling behind a private network, VPN, or restricted gateway. It is not yet a full human identity provider or fine-grained operator RBAC system. Do not expose this secret in frontend/mobile code or give it to customers.
 
