@@ -59,6 +59,7 @@ This roadmap distinguishes implemented foundations from production-ready capabil
 - [ ] Add per-organization operator membership and remaining BFF operations
 - [x] Add unit tests for BFF input validation, canonical Origin checks, and upstream response allowlists
 - [x] Add unit tests for shared BFF route authorization, origin, cache, and bounded-body helpers
+- [x] Add unit tests for server-side admin API credential forwarding, HTTPS enforcement, redirect rejection, and sanitized failures
 - [ ] Add BFF integration/security tests for end-to-end role denial, session revocation, rate limiting, and one-time key non-disclosure
 - [ ] Shared Redis rate limiting and organization quotas
 - [ ] Tenant isolation tests for every future customer-owned resource
