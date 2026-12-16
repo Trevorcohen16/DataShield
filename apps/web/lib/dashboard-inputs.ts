@@ -38,7 +38,11 @@ export function parseAPIKeyInput(value: unknown): APIKeyInput | null {
   if (scopes.length !== value.scopes.length) return null;
 
   if (value.expires_at !== undefined && value.expires_at !== null) {
-    if (typeof value.expires_at !== "string" || !Number.isFinite(Date.parse(value.expires_at))) {
+    if (
+      typeof value.expires_at !== "string" ||
+      !/T.*(?:Z|[+-][0-9]{2}:[0-9]{2})$/i.test(value.expires_at) ||
+      !Number.isFinite(Date.parse(value.expires_at))
+    ) {
       return null;
     }
     return { name, scopes, expires_at: value.expires_at };
