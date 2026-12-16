@@ -43,6 +43,17 @@ Generate the secret using a cryptographically secure generator, calculate its SH
 
 This is a bootstrap operator credential, not a complete human identity and access management system. Keep the admin routes behind a private network, VPN, or tightly restricted gateway, rotate the secret, and do not expose it in browser or mobile code. Before offering self-service administration, replace or wrap this mechanism with an audited identity provider, role-based access control, and per-operator audit identity.
 
+### Next.js dashboard BFF configuration
+
+When the dashboard is connected to FastAPI, use one high-entropy secret value with two deliberately different environment representations:
+
+- Next.js server environment: `DATASHIELD_ADMIN_API_KEY=<raw secret>`
+- FastAPI server environment: `DATASHIELD_ADMIN_API_KEY_SHA256=<SHA-256 digest of that same secret>`
+- Next.js server environment: `DATASHIELD_API_BASE_URL=https://<your-api-host>`
+
+The Next.js BFF sends the raw secret in `X-DataShield-Admin-Key` from server to server. The browser never receives it. The dashboard BFF rejects non-HTTPS API URLs in production and does not follow redirects, preventing the credential from being forwarded to a redirect destination. Never prefix these variables with `NEXT_PUBLIC_`. Keep the raw secret in the Next.js deployment secret store and the digest in the FastAPI secret store. Do not commit either value.
+
+
 ## Rate limiting
 
 The current implementation allows 60 requests per API key per 60-second sliding window in database-auth mode, or per client IP in legacy/local and administrative modes. Configure with `DATASHIELD_RATE_LIMIT` and `DATASHIELD_RATE_WINDOW_SECONDS`.
