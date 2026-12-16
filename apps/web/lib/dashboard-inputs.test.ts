@@ -6,7 +6,9 @@ import {
   parseJsonObject,
   parseOrganizationInput,
   sanitizeAPIKeyCreatedResponse,
+  sanitizeAPIKeyListResponse,
   sanitizeAPIKeyRevokedResponse,
+  sanitizeOrganizationListResponse,
   sanitizeOrganizationResponse,
 } from "./dashboard-inputs";
 
@@ -79,6 +81,42 @@ describe("dashboard request validation", () => {
     expect(result).not.toHaveProperty("debug");
     expect(result?.api_key).toBe("dsk_live_secret_once");
     expect(sanitizeAPIKeyCreatedResponse({ api_key: "partial" })).toBeNull();
+  });
+
+  it("allowlists organization and API key metadata lists", () => {
+    const organization = {
+      id: "8c6d8a5e-6f2a-4a44-9a1f-3a7b1e4c5d6f",
+      name: "Acme",
+      slug: "acme",
+      status: "active",
+      created_at: "2026-12-16T12:00:00Z",
+      secret: "discard",
+    };
+    expect(sanitizeOrganizationListResponse([organization])).toEqual([{
+      id: organization.id,
+      name: "Acme",
+      slug: "acme",
+      status: "active",
+      created_at: organization.created_at,
+    }]);
+
+    const key = {
+      id: "8c6d8a5e-6f2a-4a44-9a1f-3a7b1e4c5d6f",
+      name: "Production",
+      key_prefix: "ds_live_abc",
+      scopes: ["inspect"],
+      is_active: true,
+      created_at: "2026-12-16T12:00:00Z",
+      expires_at: null,
+      last_used_at: null,
+      revoked_at: null,
+      key_hash: "must-not-pass",
+      api_key: "must-not-pass",
+    };
+    const safeKeys = sanitizeAPIKeyListResponse([key]);
+    expect(safeKeys).not.toBeNull();
+    expect(safeKeys?.[0]).not.toHaveProperty("key_hash");
+    expect(safeKeys?.[0]).not.toHaveProperty("api_key");
   });
 
   it("accepts only a confirmed key-revocation response", () => {
