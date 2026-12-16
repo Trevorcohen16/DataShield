@@ -53,6 +53,7 @@ export async function callDataShieldAdminAPI(
       },
       ...(body ? { body: JSON.stringify(body) } : {}),
       cache: "no-store",
+      redirect: "error",
       signal: AbortSignal.timeout(10_000),
     });
 
