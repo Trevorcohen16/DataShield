@@ -2,11 +2,12 @@ import { redirect } from "next/navigation";
 import { requireDashboardRole } from "@/lib/authorization";
 
 const navigation = [
-  { label: "Overview", href: "#overview", active: true },
-  { label: "API playground", href: "#playground" },
-  { label: "API keys", href: "#api-keys" },
-  { label: "Policies", href: "#policies" },
-  { label: "Activity", href: "#activity" },
+  { label: "Overview", href: "/", active: true },
+  { label: "Organizations", href: "/organizations" },
+  { label: "API playground", href: "/#playground" },
+  { label: "API keys", href: "/organizations#api-keys" },
+  { label: "Policies", href: "/#policies" },
+  { label: "Activity", href: "/#activity" },
 ];
 
 const capabilities = [
@@ -22,7 +23,7 @@ export default async function Home() {
   return (
     <main className="app-frame">
       <aside className="sidebar">
-        <a className="brand" href="#overview" aria-label="DataShield home">
+        <a className="brand" href="/" aria-label="DataShield home">
           <span className="brand-mark">D</span>
           <span>DataShield<small>PRIVACY PLATFORM</small></span>
         </a>
