@@ -39,7 +39,7 @@ The current `requireDashboardRole` helper validates the database-backed role aga
 6. [x] Add server-only Next.js BFF reads and mutations for organization/key metadata listing, organization creation, and API-key issue/revoke flows.
 7. [x] Add exact same-origin checks, strict JSON size/shape validation, role gates, response allowlists, and no-store responses to the initial mutation routes.
 8. [ ] Add BFF rate limits and broader CSRF/session integration tests for all current and future routes.
-9. [ ] Build the one-time API-key display UI: show the raw key only in the immediate creation response, require an explicit copy acknowledgement, and never persist it in browser storage or application logs.
+9. [x] Build the one-time API-key display UI: show the raw key only in the immediate creation response, provide copy/dismiss controls, and never persist it in browser storage or application logs.
 10. [ ] Add audit correlation IDs and privacy-safe operational metadata. Never store inspected prompt text or detected values in dashboard history.
 11. [ ] Add integration tests for unauthenticated access, role boundaries, origin/CSRF rejection, secret non-disclosure, and revoked sessions.
 
@@ -82,7 +82,7 @@ The web application includes:
 - Read routes for organization and API-key metadata; the list responses explicitly exclude raw API keys and stored key digests.
 - CI-only placeholder credentials and an ephemeral PostgreSQL service. CI applies the Better Auth schema to that disposable database and runs `check schema`; it never connects to a shared or production database.
 
-The dashboard overview remains a non-sensitive development shell, but its server-rendered page requires a valid operator session and redirects signed-out visitors to `/sign-in`. The sign-in page and Better Auth route remain public authentication entry points. The initial BFF read/mutation routes and their input/response validation tests are implemented, but they have not yet been integration-tested against a live FastAPI service. UI screens, per-organization operator membership, and comprehensive denied-path/session tests remain pending. Do not treat the current global operator roles as tenant membership or expose these operations publicly before deployment configuration and security tests are complete.
+The dashboard overview remains a non-sensitive development shell, but its server-rendered page requires a valid operator session and redirects signed-out visitors to `/sign-in`. The sign-in page and Better Auth route remain public authentication entry points. The organization management UI now consumes the BFF read/mutation routes. It supports organization creation, API-key issuance and revocation, safe metadata listing, and one-time in-memory key display with copy/dismiss controls. The raw key is not written to local storage. The UI and BFF have passed CI typecheck/build, but they have not yet been integration-tested against a live FastAPI service. Per-organization operator membership and comprehensive denied-path/session tests remain pending. Do not treat the current global operator roles as tenant membership or expose these operations publicly before deployment configuration and security tests are complete.
 
 ## Local database setup
 
