@@ -18,7 +18,7 @@ describe("dashboard route security helpers", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     process.env.BETTER_AUTH_URL = "https://dashboard.example.com";
-    process.env.NODE_ENV = "test";
+    vi.stubEnv("NODE_ENV", "test");
     requireDashboardRole.mockResolvedValue({
       ok: true,
       role: "owner",
@@ -77,7 +77,7 @@ describe("dashboard route security helpers", () => {
   });
 
   it("fails closed when the production origin is missing or malformed", async () => {
-    process.env.NODE_ENV = "production";
+    vi.stubEnv("NODE_ENV", "production");
     delete process.env.BETTER_AUTH_URL;
 
     const missing = await authorizeDashboardMutation(
