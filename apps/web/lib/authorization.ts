@@ -1,7 +1,8 @@
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
+import { authorizeDashboardRole, type DashboardRole } from "@/lib/authorization-policy";
 
-export type DashboardRole = "owner" | "admin" | "viewer";
+export type { DashboardRole } from "@/lib/authorization-policy";
 
 export async function getDashboardSession() {
   return auth.api.getSession({ headers: await headers() });
@@ -14,12 +15,12 @@ export async function requireDashboardRole(allowedRoles: readonly DashboardRole[
     return { ok: false as const, status: 401 as const };
   }
 
-  // The role is a server-managed Better Auth additional field. It is not
-  // accepted from sign-up or profile-update requests (input: false).
-  const role = session.user.role as DashboardRole;
-  if (!allowedRoles.includes(role)) {
-    return { ok: false as const, status: 403 as const };
+  // The role is server-managed by Better Auth and is never accepted from
+  // public sign-up or user profile updates.
+  const authorization = authorizeDashboardRole(session.user.role, allowedRoles);
+  if (!authorization.ok) {
+    return authorization;
   }
 
-  return { ok: true as const, session, role };
+  return { ok: true as const, session, role: authorization.role };
 }
