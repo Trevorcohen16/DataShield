@@ -71,7 +71,7 @@ jobs:
         run: pytest packages/python-sdk/tests
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
       - name: Test TypeScript SDK
         working-directory: packages/typescript-sdk
         run: |
