@@ -54,7 +54,8 @@ export function isUUID(value: string): boolean {
 export function isSameOrigin(origin: string | null, expectedOrigin: string): boolean {
   if (!origin) return false;
   try {
-    return new URL(origin).origin === new URL(expectedOrigin).origin;
+    const parsedOrigin = new URL(origin);
+    return origin === parsedOrigin.origin && parsedOrigin.origin === new URL(expectedOrigin).origin;
   } catch {
     return false;
   }
