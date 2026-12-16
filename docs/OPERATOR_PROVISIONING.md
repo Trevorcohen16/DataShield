@@ -23,8 +23,8 @@ Do not enable public sign-up to create the first operator. Do not insert Better 
 | Role | Intended capability |
 | --- | --- |
 | `owner` | Full operator control, including Better Auth administrative operations and all DataShield dashboard permissions. |
-| `admin` | Day-to-day dashboard administration and limited organization/API-key permissions; not a Better Auth super-administrator. |
-| `viewer` | Read-only dashboard access. |
+| `admin` | Read organization metadata and issue/revoke API keys; cannot create organizations or perform Better Auth user/session administration. |
+| `viewer` | Read-only dashboard and organization/API-key metadata access; cannot issue or revoke keys. |
 
 The permission definitions live in `apps/web/lib/auth-permissions.ts`. They are a central policy vocabulary, not a substitute for server-side checks. Every future BFF handler and page must enforce the appropriate permission or role on the server. Hiding a button in the browser is not authorization.
 
