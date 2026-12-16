@@ -4,12 +4,17 @@ import { Pool } from "pg";
 
 const databaseUrl = process.env.DATABASE_URL;
 const authSecret = process.env.BETTER_AUTH_SECRET;
-const baseURL = process.env.BETTER_AUTH_URL ?? (process.env.NODE_ENV === "production" ? undefined : "http://localhost:3000");
+const baseURL =
+  process.env.BETTER_AUTH_URL ??
+  (process.env.NODE_ENV === "production" ? undefined : "http://localhost:3000");
 
 if (!databaseUrl) {
   throw new Error("DATABASE_URL must be configured before using dashboard authentication.");
 }
-if (!baseURL) {\n  throw new Error("BETTER_AUTH_URL must be set to the exact production dashboard origin.");\n}\nif (!authSecret || authSecret.length < 32) {
+if (!baseURL) {
+  throw new Error("BETTER_AUTH_URL must be set to the exact production dashboard origin.");
+}
+if (!authSecret || authSecret.length < 32) {
   throw new Error("BETTER_AUTH_SECRET must be configured with at least 32 characters.");
 }
 
@@ -43,9 +48,10 @@ export const auth = betterAuth({
   session: {
     expiresIn: 60 * 60 * 12,
     updateAge: 60 * 60,
+    // Always read the current database-backed session so role changes and
+    // session revocation are not hidden by a cached cookie snapshot.
     cookieCache: {
-      enabled: true,
-      maxAge: 5 * 60,
+      enabled: false,
     },
   },
   plugins: [nextCookies()],
