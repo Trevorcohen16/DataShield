@@ -43,7 +43,8 @@ This roadmap distinguishes implemented foundations from production-ready capabil
 - [x] Organization creation and API-key issue/revoke endpoints
 - [x] Privacy-safe administrative audit events
 - [x] Per-key in-process rate limiting
-- [x] Select dashboard identity architecture (Better Auth, PostgreSQL sessions, server-side roles, Next.js BFF)\n- [x] Add Better Auth PostgreSQL server configuration and Next.js auth route\n- [x] Add invitation-only email/password sign-in screen (public sign-up disabled)\n- [x] Add server-side role authorization helper\n- [ ] Implement first-owner bootstrap and operator invitations\n- [ ] Add authentication/session/role security tests\n- [ ] Protect remaining dashboard route groups and implement authorized BFF handlers
+- [x] Select dashboard identity architecture (Better Auth, PostgreSQL sessions, server-side roles, Next.js BFF)\n- [x] Add Better Auth PostgreSQL server configuration and Next.js auth route\n- [x] Add invitation-only email/password sign-in screen (public sign-up disabled)\n- [x] Add server-side role authorization helper\n- [x] Document a safe first-owner provisioning design and migration prerequisites
+- [ ] Integrate Better Auth Admin roles and implement first-owner bootstrap and operator invitations\n- [ ] Add authentication/session/role security tests\n- [ ] Protect remaining dashboard route groups and implement authorized BFF handlers
 - [ ] Shared Redis rate limiting and organization quotas
 - [ ] Tenant isolation tests for every future customer-owned resource
 - [ ] Key rotation overlap and automated expiry workflows
