@@ -76,9 +76,12 @@ The web application includes:
 - Email/password sign-in with public sign-up disabled.
 - A server-only role authorization helper used by the dashboard overview route.
 - A sign-in page and environment-variable template.
+- Origin-checked, role-protected BFF mutation routes for organization creation (owner only), API-key issue, and key revocation (owner/admin).
+- Strict input validation and allowlisted upstream response shapes; raw API keys are returned only by the issuance route and responses are marked no-store.
+- Server-only FastAPI base URL and bootstrap credential configuration; the raw admin key is never sent to browser code.
 - CI-only placeholder credentials and an ephemeral PostgreSQL service. CI applies the Better Auth schema to that disposable database and runs `check schema`; it never connects to a shared or production database.
 
-The dashboard overview remains a non-sensitive development shell, but its server-rendered page requires a valid operator session and redirects signed-out visitors to `/sign-in`. The sign-in page and Better Auth route remain public authentication entry points. The initial BFF mutation routes are implemented, but they have not yet been integration-tested against a live FastAPI service. Organization listing, UI screens, per-organization operator membership, and comprehensive denied-path/session tests remain pending. Do not treat the current global operator roles as tenant membership or expose these operations publicly before deployment configuration and security tests are complete.
+The dashboard overview remains a non-sensitive development shell, but its server-rendered page requires a valid operator session and redirects signed-out visitors to `/sign-in`. The sign-in page and Better Auth route remain public authentication entry points. The initial BFF mutation routes and their input/response validation tests are implemented, but they have not yet been integration-tested against a live FastAPI service. Organization listing, UI screens, per-organization operator membership, and comprehensive denied-path/session tests remain pending. Do not treat the current global operator roles as tenant membership or expose these operations publicly before deployment configuration and security tests are complete.
 
 ## Local database setup
 
