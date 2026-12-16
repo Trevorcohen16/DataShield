@@ -70,3 +70,17 @@ class APIKeyCreatedResponse(BaseModel):
 class APIKeyRevokedResponse(BaseModel):
     id: str
     revoked: bool
+
+
+class APIKeySummary(BaseModel):
+    """Safe API key metadata; never includes the raw key or stored digest."""
+
+    id: str
+    name: str
+    key_prefix: str
+    scopes: list[str]
+    is_active: bool
+    created_at: datetime
+    expires_at: datetime | None
+    last_used_at: datetime | None
+    revoked_at: datetime | None
