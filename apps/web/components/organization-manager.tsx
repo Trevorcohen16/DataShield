@@ -110,8 +110,6 @@ export function OrganizationManager({ role }: { role: DashboardRole }) {
     setKeysLoading(true);
     setKeysError("");
     setKeys([]);
-    setIssuedKey(null);
-    setCopied(false);
     try {
       const response = await fetch(
         `/api/dashboard/organizations/${organizationId}/keys`,
@@ -148,6 +146,8 @@ export function OrganizationManager({ role }: { role: DashboardRole }) {
       setOrganizationSlug("");
       setOrganizationMessage("Organization created.");
       setSelectedOrganizationId(data.id);
+      setIssuedKey(null);
+      setCopied(false);
       await loadKeys(data.id);
     } catch (error) {
       setOrganizationMessage(error instanceof Error ? error.message : "Could not create organization.");
@@ -186,8 +186,6 @@ export function OrganizationManager({ role }: { role: DashboardRole }) {
       setKeyExpiry("");
       setKeyMessage("API key created. Copy it now; it cannot be retrieved later.");
       await loadKeys(selectedOrganizationId);
-      // loadKeys clears an existing secret before fetching; restore this one-time result.
-      setIssuedKey(data);
     } catch (error) {
       setKeyMessage(error instanceof Error ? error.message : "Could not issue API key.");
     } finally {
@@ -287,6 +285,8 @@ export function OrganizationManager({ role }: { role: DashboardRole }) {
                     <td>{formatDate(organization.created_at)}</td>
                     <td><button className="table-action" type="button" onClick={() => {
                       setSelectedOrganizationId(organization.id);
+                      setIssuedKey(null);
+                      setCopied(false);
                       void loadKeys(organization.id);
                     }}>Manage keys</button></td>
                   </tr>
