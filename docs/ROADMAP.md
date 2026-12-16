@@ -47,8 +47,11 @@ This roadmap distinguishes implemented foundations from production-ready capabil
 - [x] Add Better Auth PostgreSQL server configuration and Next.js auth route
 - [x] Add invitation-only email/password sign-in screen (public sign-up disabled)
 - [x] Add server-side role authorization helper
-- [x] Document a safe first-owner provisioning design and migration prerequisites
-- [ ] Integrate Better Auth Admin roles and implement first-owner bootstrap and operator invitations
+- [x] Integrate Better Auth Admin plugin with explicit owner/admin/viewer role definitions
+- [x] Document first-owner provisioning steps and migration prerequisites
+- [ ] Apply reviewed Better Auth schema migration to the target database
+- [ ] Provision and verify the first owner using the supported Better Auth CLI
+- [ ] Implement audited operator invitations and role changes
 - [x] Add unit tests for dashboard role authorization policy
 - [ ] Protect remaining dashboard route groups and implement authorized BFF handlers
 - [ ] Shared Redis rate limiting and organization quotas
@@ -88,4 +91,4 @@ This roadmap distinguishes implemented foundations from production-ready capabil
 
 The repository has a working best-effort inspection/anonymization API, Python and TypeScript SDKs, initial recognizers, synthetic evaluation, PostgreSQL models/migrations, database-backed scoped API authentication, bootstrap administrative endpoints, and the first responsive dashboard shell.
 
-The dashboard is not yet connected to live tenant data or administrative APIs. Better Auth server configuration, a sign-in route/page, a tested server-side role policy, and session protection for the dashboard overview are implemented. The Better Auth database migration, first-owner provisioning, protection for future admin route groups, and BFF operations remain pending. It intentionally shows no fabricated metrics. The application is still an early-stage development project: it has not been deployed as a production service, has not undergone an independent security audit, and the in-memory rate limiter is not suitable for horizontally scaled production use. Detection coverage remains incomplete.
+The dashboard is not yet connected to live tenant data or administrative APIs. Better Auth server configuration, a sign-in route/page, the Admin plugin with explicit operator roles, a tested server-side role policy, and session protection for the dashboard overview are implemented in code. The Better Auth database migration has not been applied to a live database, no first owner has been provisioned, and operator invitations and BFF operations remain pending. The dashboard intentionally shows no fabricated metrics. It is still an early-stage development project: it has not been deployed as a production service, has not undergone an independent security audit, and the in-memory rate limiter is not suitable for horizontally scaled production use. Detection coverage remains incomplete.
