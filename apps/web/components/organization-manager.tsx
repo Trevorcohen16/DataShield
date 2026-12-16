@@ -56,6 +56,12 @@ function formatDate(value: string | null) {
   return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString();
 }
 
+function getKeyStatus(key: APIKeyMetadata) {
+  if (!key.is_active || key.revoked_at) return "revoked";
+  if (key.expires_at && Date.parse(key.expires_at) <= Date.now()) return "expired";
+  return "active";
+}
+
 export function OrganizationManager({ role }: { role: DashboardRole }) {
   const [organizations, setOrganizations] = useState<Organization[]>([]);
   const [loading, setLoading] = useState(true);
@@ -348,7 +354,7 @@ export function OrganizationManager({ role }: { role: DashboardRole }) {
                       <td>{key.scopes.join(", ")}</td>
                       <td>{formatDate(key.last_used_at)}</td>
                       <td>{formatDate(key.expires_at)}</td>
-                      <td><span className={key.is_active && !key.revoked_at ? "status-tag active" : "status-tag"}>{key.is_active && !key.revoked_at ? "active" : "revoked"}</span></td>
+                      <td><span className={getKeyStatus(key) === "active" ? "status-tag active" : "status-tag"}>{getKeyStatus(key)}</span></td>
                       <td>{canManageKeys && key.is_active && !key.revoked_at && <button className="table-action danger" type="button" onClick={() => void revokeKey(key.id)}>Revoke</button>}</td>
                     </tr>
                   ))}
