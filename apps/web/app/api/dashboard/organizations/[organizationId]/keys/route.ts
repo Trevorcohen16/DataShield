@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requireDashboardRole } from "@/lib/authorization";
 import { callDataShieldAdminAPI } from "@/lib/dashboard-api";
 import {
   isUUID,
@@ -19,7 +20,6 @@ export async function GET(
   _request: Request,
   context: { params: Promise<{ organizationId: string }> },
 ) {
-  const { requireDashboardRole } = await import("@/lib/authorization");
   const access = await requireDashboardRole(["owner", "admin", "viewer"]);
   if (!access.ok) {
     return dashboardJson(
