@@ -1,6 +1,11 @@
 import { betterAuth } from "better-auth";
 import { nextCookies } from "better-auth/next-js";
+import { admin as adminPlugin } from "better-auth/plugins";
 import { Pool } from "pg";
+import {
+  operatorAccessControl,
+  operatorRoles,
+} from "@/lib/auth-permissions";
 
 const databaseUrl = process.env.DATABASE_URL;
 const authSecret = process.env.BETTER_AUTH_SECRET;
@@ -35,16 +40,15 @@ export const auth = betterAuth({
     enabled: true,
     disableSignUp: true,
   },
-  user: {
-    additionalFields: {
-      role: {
-        type: "string",
-        required: false,
-        defaultValue: "viewer",
-        input: false,
-      },
-    },
-  },
+  plugins: [
+    adminPlugin({
+      ac: operatorAccessControl,
+      roles: operatorRoles,
+      defaultRole: "viewer",
+      adminRoles: ["owner"],
+    }),
+    nextCookies(),
+  ],
   session: {
     expiresIn: 60 * 60 * 12,
     updateAge: 60 * 60,
@@ -54,7 +58,6 @@ export const auth = betterAuth({
       enabled: false,
     },
   },
-  plugins: [nextCookies()],
 });
 
 export type DashboardSession = typeof auth.$Infer.Session;
