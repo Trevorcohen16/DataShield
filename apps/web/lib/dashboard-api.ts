@@ -37,7 +37,7 @@ function getConfiguration():
 
 export async function callDataShieldAdminAPI(
   path: string,
-  method: "POST" | "DELETE",
+  method: "GET" | "POST" | "DELETE",
   body?: Record<string, unknown>,
 ): Promise<APIResult> {
   const config = getConfiguration();
