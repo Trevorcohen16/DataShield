@@ -1,0 +1,8 @@
+# Copy these variables into your deployment environment.
+# Generate a unique secret with: openssl rand -base64 32
+BETTER_AUTH_SECRET=
+# Use the exact origin serving the Next.js dashboard.
+BETTER_AUTH_URL=http://localhost:3000
+# Use the same PostgreSQL database service as the API, with a dedicated database role
+# restricted to Better Auth's own tables where your deployment topology permits.
+DATABASE_URL=
