@@ -1,4 +1,5 @@
-from fastapi import Depends, FastAPI, HTTPException, Request, status
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, status
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -9,6 +10,7 @@ from app.schemas import (
     APIKeyCreateRequest,
     APIKeyCreatedResponse,
     APIKeyRevokedResponse,
+    APIKeySummary,
     AnonymizeRequest,
     AnonymizeResponse,
     Finding,
@@ -254,3 +256,77 @@ def revoke_organization_api_key(
         )
     session.commit()
     return APIKeyRevokedResponse(id=key_id, revoked=True)
+
+
+@app.get(
+    "/api/v1/admin/organizations",
+    response_model=list[OrganizationResponse],
+    tags=["administration"],
+    summary="List organizations without exposing credentials",
+)
+def list_organizations(
+    request: Request,
+    limit: int = Query(default=50, ge=1, le=100),
+    offset: int = Query(default=0, ge=0, le=10_000),
+    _: None = Depends(require_admin_key),
+    session: Session = Depends(get_db),
+) -> list[OrganizationResponse]:
+    enforce_rate_limit(request)
+    records = session.scalars(
+        select(Organization)
+        .order_by(Organization.created_at.desc())
+        .limit(limit)
+        .offset(offset)
+    ).all()
+    return [
+        OrganizationResponse(
+            id=record.id,
+            name=record.name,
+            slug=record.slug,
+            status=record.status,
+            created_at=record.created_at,
+        )
+        for record in records
+    ]
+
+
+@app.get(
+    "/api/v1/admin/organizations/{organization_id}/keys",
+    response_model=list[APIKeySummary],
+    tags=["administration"],
+    summary="List safe API key metadata for one organization",
+)
+def list_organization_api_keys(
+    organization_id: str,
+    request: Request,
+    limit: int = Query(default=50, ge=1, le=100),
+    offset: int = Query(default=0, ge=0, le=10_000),
+    _: None = Depends(require_admin_key),
+    session: Session = Depends(get_db),
+) -> list[APIKeySummary]:
+    enforce_rate_limit(request)
+    organization = session.get(Organization, organization_id)
+    if organization is None:
+        raise HTTPException(status_code=404, detail="Organization not found")
+
+    records = session.scalars(
+        select(APIKey)
+        .where(APIKey.organization_id == organization_id)
+        .order_by(APIKey.created_at.desc())
+        .limit(limit)
+        .offset(offset)
+    ).all()
+    return [
+        APIKeySummary(
+            id=record.id,
+            name=record.name,
+            key_prefix=record.key_prefix,
+            scopes=record.scopes,
+            is_active=record.is_active,
+            created_at=record.created_at,
+            expires_at=record.expires_at,
+            last_used_at=record.last_used_at,
+            revoked_at=record.revoked_at,
+        )
+        for record in records
+    ]
