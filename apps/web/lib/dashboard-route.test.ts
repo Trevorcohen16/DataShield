@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { requireDashboardRole } = vi.hoisted(() => ({
   requireDashboardRole: vi.fn(),
@@ -15,6 +15,10 @@ import {
 } from "./dashboard-route";
 
 describe("dashboard route security helpers", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
     process.env.BETTER_AUTH_URL = "https://dashboard.example.com";
