@@ -64,11 +64,12 @@ The web application now includes:
 - Better Auth server configuration backed by PostgreSQL.
 - HttpOnly session handling through Better Auth and the Next.js route handler.
 - Email/password sign-in with public sign-up disabled.
-- A server-only role authorization helper for future Route Handlers and Server Components.
+- A server-only role authorization helper used by the dashboard overview route.
+- Server-side session gating on the dashboard overview; signed-out visitors are redirected to the sign-in page.
 - A sign-in page and environment-variable template.
 - CI-only placeholder environment variables for typecheck/build; they are not real credentials and do not connect to a database.
 
-The dashboard overview remains a non-sensitive development shell. Administrative pages and BFF forwarding routes are not yet implemented or protected because operator provisioning and database migration still need to be completed. Do not expose organization or API-key administration until every route uses `requireDashboardRole`.
+The dashboard overview remains a non-sensitive development shell, but its server-rendered page now requires a valid operator session and redirects signed-out visitors to `/sign-in`. The sign-in page and Better Auth route remain public authentication entry points. Administrative pages and BFF forwarding routes are not yet implemented. Do not expose organization or API-key administration until every route uses `requireDashboardRole` and the relevant role checks are tested.
 
 ## Local database setup
 
