@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { requireDashboardRole, callDataShieldAdminAPI } = vi.hoisted(() => ({
+const { requireDashboardRole, callDataShieldAdminAPI, roleState } = vi.hoisted(() => ({
   requireDashboardRole: vi.fn(),
   callDataShieldAdminAPI: vi.fn(),
+  roleState: { role: "owner" as "owner" | "admin" | "viewer" },
 }));
 
 vi.mock("@/lib/authorization", () => ({ requireDashboardRole }));
@@ -54,7 +55,12 @@ describe("dashboard BFF route integration security", () => {
     vi.clearAllMocks();
     vi.stubEnv("BETTER_AUTH_URL", "https://dashboard.example.com");
     vi.stubEnv("NODE_ENV", "test");
-    requireDashboardRole.mockResolvedValue({ ok: true, role: "owner", session: { user: { id: "operator-1" } } });
+    roleState.role = "owner";
+    requireDashboardRole.mockImplementation(async (allowedRoles: readonly string[]) =>
+      allowedRoles.includes(roleState.role)
+        ? { ok: true, role: roleState.role, session: { user: { id: "operator-1" } } }
+        : { ok: false, status: 403 },
+    );
     callDataShieldAdminAPI.mockResolvedValue({ ok: true, status: 200, data: [] });
   });
 
@@ -71,7 +77,7 @@ describe("dashboard BFF route integration security", () => {
   });
 
   it("allows viewers to read metadata but prevents all mutations", async () => {
-    requireDashboardRole.mockResolvedValue({ ok: true, role: "viewer" });
+    roleState.role = "viewer";
     const readOrganizations = await getOrganizations();
     const readKeys = await getKeys(
       request(`/api/dashboard/organizations/${ORG_ID}/keys`, "GET"),
@@ -93,7 +99,7 @@ describe("dashboard BFF route integration security", () => {
   });
 
   it("allows admins to issue and revoke keys but not create organizations", async () => {
-    requireDashboardRole.mockResolvedValue({ ok: true, role: "admin" });
+    roleState.role = "admin";
     callDataShieldAdminAPI.mockResolvedValue({ ok: true, status: 201, data: createdKey() });
 
     const org = await createOrganization(request("/api/dashboard/organizations", "POST", { name: "Acme", slug: "acme" }));
@@ -117,7 +123,7 @@ describe("dashboard BFF route integration security", () => {
   });
 
   it("allows owners to create organizations and manage keys", async () => {
-    requireDashboardRole.mockResolvedValue({ ok: true, role: "owner" });
+    roleState.role = "owner";
     callDataShieldAdminAPI
       .mockResolvedValueOnce({ ok: true, status: 201, data: organization() })
       .mockResolvedValueOnce({ ok: true, status: 201, data: createdKey() })
@@ -149,7 +155,7 @@ describe("dashboard BFF route integration security", () => {
   });
 
   it("returns the raw API key only in the create response and strips extra upstream fields", async () => {
-    requireDashboardRole.mockResolvedValue({ ok: true, role: "admin" });
+    roleState.role = "admin";
     callDataShieldAdminAPI.mockResolvedValue({ ok: true, status: 201, data: createdKey() });
 
     const created = await createKey(
