@@ -59,6 +59,11 @@ jobs:
           npm test
       - name: Check web application
         working-directory: apps/web
+        env:
+          # Build-time placeholders only; CI never connects to a real database.
+          DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/datashield_ci
+          BETTER_AUTH_SECRET: ci-only-secret-value-not-for-deployment-0000000000000000
+          BETTER_AUTH_URL: http://localhost:3000
         run: |
           npm install
           npm run typecheck
