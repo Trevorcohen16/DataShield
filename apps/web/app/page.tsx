@@ -1,3 +1,6 @@
+import { redirect } from "next/navigation";
+import { requireDashboardRole } from "@/lib/authorization";
+
 const navigation = [
   { label: "Overview", href: "#overview", active: true },
   { label: "API playground", href: "#playground" },
@@ -12,7 +15,10 @@ const capabilities = [
   { number: "03", title: "Integrate with your stack", description: "Use the Python or TypeScript SDK, or call the versioned HTTP API directly." },
 ];
 
-export default function Home() {
+export default async function Home() {
+  const access = await requireDashboardRole(["owner", "admin", "viewer"]);
+  if (!access.ok) redirect("/sign-in");
+
   return (
     <main className="app-frame">
       <aside className="sidebar">
@@ -41,7 +47,7 @@ export default function Home() {
       <section className="main-panel" id="overview">
         <header className="topbar">
           <div className="breadcrumb">Workspace <span>/</span> Overview</div>
-          <div className="topbar-right"><span className="environment-pill">DEVELOPMENT</span><span className="avatar">DS</span></div>
+          <div className="topbar-right"><span className="environment-pill">{access.role.toUpperCase()}</span><span className="avatar" aria-label={access.session.user.email}>{access.session.user.name?.slice(0, 2).toUpperCase() || "DS"}</span></div>
         </header>
 
         <div className="content">
