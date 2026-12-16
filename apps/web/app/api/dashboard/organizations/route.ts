@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { callDataShieldAdminAPI } from "@/lib/dashboard-api";
-import { parseOrganizationInput } from "@/lib/dashboard-inputs";
+import {
+  parseOrganizationInput,
+  sanitizeOrganizationResponse,
+} from "@/lib/dashboard-inputs";
 import {
   authorizeDashboardMutation,
   dashboardJson,
@@ -25,5 +28,7 @@ export async function POST(request: Request) {
 
   const result = await callDataShieldAdminAPI("/api/v1/admin/organizations", "POST", input);
   if (!result.ok) return dashboardJson({ error: result.error }, result.status);
-  return dashboardJson(result.data, result.status);
+  const safeData = sanitizeOrganizationResponse(result.data);
+  if (!safeData) return dashboardJson({ error: "The DataShield API returned an invalid organization response." }, 502);
+  return dashboardJson(safeData, result.status);
 }
