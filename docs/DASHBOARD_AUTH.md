@@ -37,7 +37,8 @@ The current `requireDashboardRole` helper validates the database-backed role aga
 4. [ ] Review and apply the Better Auth schema to the intended shared/production database.
 5. [ ] Provision the first owner from a trusted operator environment with the supported CLI.
 6. [x] Add server-only Next.js BFF mutations for organization creation and API-key issue/revoke flows (organization listing remains pending).
-7. [x] Add exact same-origin checks, strict JSON size/shape validation, role gates, and no-store responses to the initial mutation routes.\n8. [ ] Add broader CSRF/session integration tests, rate limits, and response allowlisting for every future route.
+7. [x] Add exact same-origin checks, strict JSON size/shape validation, role gates, and no-store responses to the initial mutation routes.
+8. [ ] Add broader CSRF/session integration tests, rate limits, and response allowlisting for every future route.
 9. [ ] Build the one-time API-key display UI: show the raw key only in the immediate creation response, require an explicit copy acknowledgement, and never persist it in browser storage or application logs.
 10. [ ] Add audit correlation IDs and privacy-safe operational metadata. Never store inspected prompt text or detected values in dashboard history.
 11. [ ] Add integration tests for unauthenticated access, role boundaries, origin/CSRF rejection, secret non-disclosure, and revoked sessions.
