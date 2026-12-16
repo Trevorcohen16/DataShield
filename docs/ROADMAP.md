@@ -54,7 +54,7 @@ This roadmap distinguishes implemented foundations from production-ready capabil
 - [ ] Provision and verify the first owner using the supported Better Auth CLI
 - [ ] Implement audited operator invitations and role changes
 - [x] Add unit tests for dashboard role authorization policy
-- [ ] Protect remaining dashboard route groups and implement authorized BFF handlers
+- [x] Add initial origin-checked, role-protected BFF mutations for organization creation and API-key issue/revoke\n- [ ] Add organization listing, per-organization operator membership, and remaining BFF operations\n- [ ] Add BFF integration/security tests for role denial, CSRF/origin rejection, and one-time key non-disclosure
 - [ ] Shared Redis rate limiting and organization quotas
 - [ ] Tenant isolation tests for every future customer-owned resource
 - [ ] Key rotation overlap and automated expiry workflows
@@ -65,7 +65,7 @@ This roadmap distinguishes implemented foundations from production-ready capabil
 - [x] Honest disconnected-state and security setup checklist
 - [x] Dashboard typecheck and production build added to CI
 - [ ] Scanner playground connected to the API
-- [ ] Organization and API-key management UI
+- [ ] Organization and API-key management UI\n- [ ] Connect BFF mutations to dashboard forms with one-time key display
 - [ ] One-time key display and rotation UX
 - [ ] Scan metadata history without raw text
 - [ ] Policy editor
@@ -92,4 +92,4 @@ This roadmap distinguishes implemented foundations from production-ready capabil
 
 The repository has a working best-effort inspection/anonymization API, Python and TypeScript SDKs, initial recognizers, synthetic evaluation, PostgreSQL models/migrations, database-backed scoped API authentication, bootstrap administrative endpoints, and the first responsive dashboard shell.
 
-The dashboard is not yet connected to live tenant data or administrative APIs. Better Auth server configuration, a sign-in route/page, the Admin plugin with explicit operator roles, a tested server-side role policy, and session protection for the dashboard overview are implemented in code. The Better Auth schema is validated against a disposable PostgreSQL service in CI but has not been applied to a shared or production database; no first owner has been provisioned, and operator invitations and BFF operations remain pending. The dashboard intentionally shows no fabricated metrics. It is still an early-stage development project: it has not been deployed as a production service, has not undergone an independent security audit, and the in-memory rate limiter is not suitable for horizontally scaled production use. Detection coverage remains incomplete.
+The dashboard is not yet connected to live tenant data or administrative APIs. Better Auth server configuration, a sign-in route/page, the Admin plugin with explicit operator roles, a tested server-side role policy, session protection for the dashboard overview, and initial origin-checked BFF mutation routes for organization creation and API-key issue/revoke are implemented in code. The Better Auth schema is validated against a disposable PostgreSQL service in CI but has not been applied to a shared or production database; no first owner has been provisioned, and operator invitations, organization listing, BFF integration/security tests, and dashboard management UI remain pending. The dashboard intentionally shows no fabricated metrics. It is still an early-stage development project: it has not been deployed as a production service, has not undergone an independent security audit, and the in-memory rate limiter is not suitable for horizontally scaled production use. Detection coverage remains incomplete.
