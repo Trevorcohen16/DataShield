@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requireDashboardRole } from "@/lib/authorization";
 import { callDataShieldAdminAPI } from "@/lib/dashboard-api";
 import {
   parseOrganizationInput,
@@ -15,7 +16,6 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const { requireDashboardRole } = await import("@/lib/authorization");
   const access = await requireDashboardRole(["owner", "admin", "viewer"]);
   if (!access.ok) {
     return dashboardJson(
