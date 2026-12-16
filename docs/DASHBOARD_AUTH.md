@@ -55,3 +55,38 @@ The initial bootstrap administrator key is a temporary deployment credential, no
 - The bootstrap key exists only in server runtime configuration.
 - API keys are shown once and are not logged or persisted by the dashboard.
 - Security tests cover denied paths as well as successful paths.
+
+
+## Current code status (initial scaffold)
+
+The web application now includes:
+
+- Better Auth server configuration backed by PostgreSQL.
+- HttpOnly session handling through Better Auth and the Next.js route handler.
+- Email/password sign-in with public sign-up disabled.
+- A server-only role authorization helper for future Route Handlers and Server Components.
+- A sign-in page and environment-variable template.
+- CI-only placeholder environment variables for typecheck/build; they are not real credentials and do not connect to a database.
+
+The dashboard overview remains a non-sensitive development shell. Administrative pages and BFF forwarding routes are not yet implemented or protected because operator provisioning and database migration still need to be completed. Do not expose organization or API-key administration until every route uses `requireDashboardRole`.
+
+## Local database setup
+
+1. Configure `apps/web/.env.local` from `.env.example` with a dedicated PostgreSQL connection string, a unique `BETTER_AUTH_SECRET` generated with `openssl rand -base64 32`, and the exact local dashboard origin.
+2. From `apps/web`, install dependencies and run `npx auth@latest migrate` to create Better Auth's user, session, account, and verification tables.
+3. Confirm the auth handler responds and test sign-in against the local database before deploying.
+
+Use the same managed PostgreSQL service as the API only if connection limits and database permissions are planned. Prefer a dedicated database role with only the permissions Better Auth needs for its own tables. Do not reuse the FastAPI application's unrestricted database credentials in the browser; all database access remains server-side.
+
+## Initial operator bootstrap
+
+Public sign-up is deliberately disabled. The first owner account provisioning flow is not yet automated. Until a dedicated, one-time bootstrap command is implemented, do not temporarily enable public sign-up on an internet-accessible deployment. The bootstrap procedure must create the first operator in a controlled environment, promote exactly that account to `owner` using a server-side administrative operation, verify the role, and restore sign-up-disabled configuration before any public exposure.
+
+## Remaining authentication work
+
+- Automated one-time owner bootstrap and operator invitation.
+- Email verification and password reset delivery configuration.
+- Tests for session persistence, role denial, and secret non-disclosure.
+- Protected dashboard route groups and server-side BFF handlers.
+- CSRF/origin and rate-limit tests for mutating routes.
+- Deployment-specific database migration and secret configuration.
