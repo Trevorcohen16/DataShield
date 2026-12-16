@@ -54,7 +54,9 @@ This roadmap distinguishes implemented foundations from production-ready capabil
 - [ ] Provision and verify the first owner using the supported Better Auth CLI
 - [ ] Implement audited operator invitations and role changes
 - [x] Add unit tests for dashboard role authorization policy
-- [x] Add initial origin-checked, role-protected BFF mutations for organization creation and API-key issue/revoke\n- [ ] Add organization listing, per-organization operator membership, and remaining BFF operations\n- [ ] Add BFF integration/security tests for role denial, CSRF/origin rejection, and one-time key non-disclosure
+- [x] Add initial origin-checked, role-protected BFF mutations for organization creation and API-key issue/revoke
+- [ ] Add organization listing, per-organization operator membership, and remaining BFF operations
+- [ ] Add BFF integration/security tests for role denial, CSRF/origin rejection, and one-time key non-disclosure
 - [ ] Shared Redis rate limiting and organization quotas
 - [ ] Tenant isolation tests for every future customer-owned resource
 - [ ] Key rotation overlap and automated expiry workflows
@@ -65,7 +67,8 @@ This roadmap distinguishes implemented foundations from production-ready capabil
 - [x] Honest disconnected-state and security setup checklist
 - [x] Dashboard typecheck and production build added to CI
 - [ ] Scanner playground connected to the API
-- [ ] Organization and API-key management UI\n- [ ] Connect BFF mutations to dashboard forms with one-time key display
+- [ ] Organization and API-key management UI
+- [ ] Connect BFF mutations to dashboard forms with one-time key display
 - [ ] One-time key display and rotation UX
 - [ ] Scan metadata history without raw text
 - [ ] Policy editor
