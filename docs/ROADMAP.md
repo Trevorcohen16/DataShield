@@ -56,7 +56,7 @@ This roadmap distinguishes implemented foundations from production-ready capabil
 - [x] Add unit tests for dashboard role authorization policy
 - [x] Add initial origin-checked, role-protected BFF mutations for organization creation and API-key issue/revoke
 - [ ] Add organization listing, per-organization operator membership, and remaining BFF operations
-- [ ] Add BFF integration/security tests for role denial, CSRF/origin rejection, and one-time key non-disclosure
+- [x] Add unit tests for BFF input validation, canonical Origin checks, and upstream response allowlists\n- [ ] Add BFF integration/security tests for role denial, session revocation, rate limiting, and one-time key non-disclosure
 - [ ] Shared Redis rate limiting and organization quotas
 - [ ] Tenant isolation tests for every future customer-owned resource
 - [ ] Key rotation overlap and automated expiry workflows
