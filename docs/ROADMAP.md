@@ -43,7 +43,7 @@ This roadmap distinguishes implemented foundations from production-ready capabil
 - [x] Organization creation and API-key issue/revoke endpoints
 - [x] Privacy-safe administrative audit events
 - [x] Per-key in-process rate limiting
-- [ ] Operator identity provider and role-based access control
+- [x] Select dashboard identity architecture (Better Auth, PostgreSQL sessions, server-side roles, Next.js BFF)\n- [ ] Implement operator identity provider and role-based access control
 - [ ] Shared Redis rate limiting and organization quotas
 - [ ] Tenant isolation tests for every future customer-owned resource
 - [ ] Key rotation overlap and automated expiry workflows
