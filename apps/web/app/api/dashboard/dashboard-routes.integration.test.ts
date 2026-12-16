@@ -100,7 +100,9 @@ describe("dashboard BFF route integration security", () => {
 
   it("allows admins to issue and revoke keys but not create organizations", async () => {
     roleState.role = "admin";
-    callDataShieldAdminAPI.mockResolvedValue({ ok: true, status: 201, data: createdKey() });
+    callDataShieldAdminAPI
+      .mockResolvedValueOnce({ ok: true, status: 201, data: createdKey() })
+      .mockResolvedValueOnce({ ok: true, status: 200, data: { id: KEY_ID, revoked: true } });
 
     const org = await createOrganization(request("/api/dashboard/organizations", "POST", { name: "Acme", slug: "acme" }));
     const key = await createKey(
@@ -114,7 +116,7 @@ describe("dashboard BFF route integration security", () => {
 
     expect(org.status).toBe(403);
     expect(key.status).toBe(201);
-    expect(revoked.status).toBe(201);
+    expect(revoked.status).toBe(200);
     expect(callDataShieldAdminAPI).toHaveBeenCalledWith(
       `/api/v1/admin/organizations/${ORG_ID}/keys`,
       "POST",
