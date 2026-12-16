@@ -70,3 +70,65 @@ export function parseJsonObject(raw: string): Record<string, unknown> | null {
     return null;
   }
 }
+
+export function sanitizeOrganizationResponse(value: unknown) {
+  if (!isRecord(value)) return null;
+  if (
+    typeof value.id !== "string" ||
+    !isUUID(value.id) ||
+    typeof value.name !== "string" ||
+    typeof value.slug !== "string" ||
+    typeof value.status !== "string" ||
+    typeof value.created_at !== "string" ||
+    !Number.isFinite(Date.parse(value.created_at))
+  ) {
+    return null;
+  }
+  return {
+    id: value.id,
+    name: value.name,
+    slug: value.slug,
+    status: value.status,
+    created_at: value.created_at,
+  };
+}
+
+export function sanitizeAPIKeyCreatedResponse(value: unknown) {
+  if (!isRecord(value)) return null;
+  if (
+    typeof value.id !== "string" ||
+    !isUUID(value.id) ||
+    typeof value.name !== "string" ||
+    typeof value.key_prefix !== "string" ||
+    typeof value.api_key !== "string" ||
+    value.api_key.length < 1 ||
+    !Array.isArray(value.scopes) ||
+    !value.scopes.every((scope) => scope === "inspect" || scope === "anonymize") ||
+    typeof value.created_at !== "string" ||
+    !Number.isFinite(Date.parse(value.created_at)) ||
+    (value.expires_at !== null &&
+      (typeof value.expires_at !== "string" || !Number.isFinite(Date.parse(value.expires_at)))) ||
+    typeof value.warning !== "string"
+  ) {
+    return null;
+  }
+
+  return {
+    id: value.id,
+    name: value.name,
+    key_prefix: value.key_prefix,
+    api_key: value.api_key,
+    scopes: [...value.scopes],
+    created_at: value.created_at,
+    expires_at: value.expires_at,
+    warning: value.warning,
+  };
+}
+
+export function sanitizeAPIKeyRevokedResponse(value: unknown) {
+  if (!isRecord(value)) return null;
+  if (typeof value.id !== "string" || !isUUID(value.id) || value.revoked !== true) {
+    return null;
+  }
+  return { id: value.id, revoked: true };
+}
