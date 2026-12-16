@@ -8,7 +8,7 @@ This is an operator console, not yet a self-service customer identity system. Be
 
 - `owner`: full workspace and operator administration; the only Better Auth administrative role.
 - `admin`: day-to-day dashboard administration with limited organization/API-key permissions.
-- `viewer`: read-only dashboard access.
+- `viewer`: read-only dashboard, organization, and API-key metadata access.
 
 The role is managed by Better Auth and public sign-up is disabled. Every administrative operation must check the authenticated session and role/permission on the server before forwarding a request to FastAPI.
 
@@ -25,7 +25,7 @@ The browser must never receive the bootstrap admin key, a database URL, or any s
 
 ## Role and permission model
 
-The Better Auth Admin plugin is configured with custom access control. Its built-in user/session administrative permissions are granted only to `owner`. DataShield dashboard permissions are separately defined for `owner`, `admin`, and `viewer`.
+The Better Auth Admin plugin is configured with custom access control. Its built-in user/session administrative permissions are granted only to `owner`. DataShield dashboard permissions are separately defined for `owner`, `admin`, and `viewer`. Viewers can read organization and key metadata but cannot issue or revoke credentials; admins can issue/revoke keys but cannot create organizations.
 
 The current `requireDashboardRole` helper validates the database-backed role against a closed allowlist and fails closed for unknown values. It protects the overview route. Future routes must use server-side permission checks appropriate to the operation; hiding a UI control is not authorization.
 
