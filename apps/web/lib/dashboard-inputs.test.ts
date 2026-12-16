@@ -5,6 +5,9 @@ import {
   parseAPIKeyInput,
   parseJsonObject,
   parseOrganizationInput,
+  sanitizeAPIKeyCreatedResponse,
+  sanitizeAPIKeyRevokedResponse,
+  sanitizeOrganizationResponse,
 } from "./dashboard-inputs";
 
 describe("dashboard request validation", () => {
@@ -43,6 +46,49 @@ describe("dashboard request validation", () => {
     expect(isSameOrigin("https://evil.example", "https://dashboard.example.com")).toBe(false);
     expect(isSameOrigin("https://dashboard.example.com/path", "https://dashboard.example.com")).toBe(false);
     expect(isSameOrigin(null, "https://dashboard.example.com")).toBe(false);
+  });
+
+  it("allowlists organization response fields", () => {
+    const result = sanitizeOrganizationResponse({
+      id: "8c6d8a5e-6f2a-4a44-9a1f-3a7b1e4c5d6f",
+      name: "Acme",
+      slug: "acme",
+      status: "active",
+      created_at: "2026-12-16T12:00:00Z",
+      internal_secret: "must-not-pass-through",
+    });
+    expect(result).not.toBeNull();
+    expect(result).not.toHaveProperty("internal_secret");
+  });
+
+  it("allows only the one-time API key issuance fields", () => {
+    const result = sanitizeAPIKeyCreatedResponse({
+      id: "8c6d8a5e-6f2a-4a44-9a1f-3a7b1e4c5d6f",
+      name: "Production",
+      key_prefix: "dsk_live",
+      api_key: "dsk_live_secret_once",
+      scopes: ["inspect"],
+      created_at: "2026-12-16T12:00:00Z",
+      expires_at: null,
+      warning: "Copy now",
+      debug: "must-not-pass-through",
+    });
+    expect(result).not.toBeNull();
+    expect(result).not.toHaveProperty("debug");
+    expect(result?.api_key).toBe("dsk_live_secret_once");
+    expect(sanitizeAPIKeyCreatedResponse({ api_key: "partial" })).toBeNull();
+  });
+
+  it("accepts only a confirmed key-revocation response", () => {
+    expect(sanitizeAPIKeyRevokedResponse({
+      id: "8c6d8a5e-6f2a-4a44-9a1f-3a7b1e4c5d6f",
+      revoked: true,
+      debug: "ignored",
+    })).toEqual({
+      id: "8c6d8a5e-6f2a-4a44-9a1f-3a7b1e4c5d6f",
+      revoked: true,
+    });
+    expect(sanitizeAPIKeyRevokedResponse({ id: "bad", revoked: true })).toBeNull();
   });
 
   it("rejects malformed and oversized JSON bodies", () => {
