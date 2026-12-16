@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { callDataShieldAdminAPI } from "@/lib/dashboard-api";
-import { isUUID } from "@/lib/dashboard-inputs";
+import {
+  isUUID,
+  sanitizeAPIKeyRevokedResponse,
+} from "@/lib/dashboard-inputs";
 import {
   authorizeDashboardMutation,
   dashboardJson,
@@ -29,5 +32,7 @@ export async function DELETE(
     "DELETE",
   );
   if (!result.ok) return dashboardJson({ error: result.error }, result.status);
-  return dashboardJson(result.data, result.status);
+  const safeData = sanitizeAPIKeyRevokedResponse(result.data);
+  if (!safeData) return dashboardJson({ error: "The DataShield API returned an invalid revocation response." }, 502);
+  return dashboardJson(safeData, result.status);
 }
