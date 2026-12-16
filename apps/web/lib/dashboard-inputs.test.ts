@@ -34,6 +34,8 @@ describe("dashboard request validation", () => {
 
   it("rejects malformed expiry timestamps", () => {
     expect(parseAPIKeyInput({ name: "Key", scopes: ["inspect"], expires_at: "tomorrow" })).toBeNull();
+    expect(parseAPIKeyInput({ name: "Key", scopes: ["inspect"], expires_at: "2027-01-01T12:00:00" })).toBeNull();
+    expect(parseAPIKeyInput({ name: "Key", scopes: ["inspect"], expires_at: "2027-01-01T12:00:00Z" })).not.toBeNull();
   });
 
   it("validates UUID path parameters", () => {
