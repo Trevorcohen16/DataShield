@@ -84,7 +84,7 @@ describe("dashboard BFF route integration boundaries", () => {
   });
 
   it("prevents admins from creating organizations", async () => {
-    requireDashboardRole.mockResolvedValueOnce({ ok: false, status: 403 });
+    requireDashboardRole.mockImplementationOnce(async () => ({ ok: false, status: 403 }));
     const response = await createOrganization(
       mutationRequest("/api/dashboard/organizations", "POST", {
         name: "Example",
@@ -92,6 +92,7 @@ describe("dashboard BFF route integration boundaries", () => {
       }),
     );
     expect(response.status).toBe(403);
+    expect(requireDashboardRole).toHaveBeenCalledWith(["owner"]);
     expect(callDataShieldAdminAPI).not.toHaveBeenCalled();
   });
 
