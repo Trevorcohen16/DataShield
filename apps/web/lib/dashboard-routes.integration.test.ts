@@ -56,6 +56,32 @@ describe("dashboard BFF route integration boundaries", () => {
     expect(response.headers.get("cache-control")).toContain("no-store");
   });
 
+  it("denies a protected route after the current session has been revoked", async () => {
+    requireDashboardRole
+      .mockResolvedValueOnce(session("owner"))
+      .mockResolvedValueOnce({ ok: false, status: 401 });
+    callDataShieldAdminAPI.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      data: [],
+    });
+
+    const firstResponse = await getOrganizations();
+    expect(firstResponse.status).toBe(200);
+    expect(callDataShieldAdminAPI).toHaveBeenCalledTimes(1);
+
+    callDataShieldAdminAPI.mockClear();
+    const afterRevocation = await getOrganizations();
+
+    expect(afterRevocation.status).toBe(401);
+    expect(await afterRevocation.json()).toEqual({
+      error: "Authentication required.",
+    });
+    expect(afterRevocation.headers.get("cache-control")).toContain("no-store");
+    expect(callDataShieldAdminAPI).not.toHaveBeenCalled();
+    expect(requireDashboardRole).toHaveBeenCalledTimes(2);
+  });
+
   it("allows viewer organization reads and returns only safe metadata", async () => {
     requireDashboardRole.mockResolvedValueOnce(session("viewer"));
     callDataShieldAdminAPI.mockResolvedValueOnce({
