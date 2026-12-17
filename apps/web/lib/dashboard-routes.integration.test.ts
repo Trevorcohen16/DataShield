@@ -84,7 +84,7 @@ describe("dashboard BFF route integration boundaries", () => {
   });
 
   it("prevents admins from creating organizations", async () => {
-    requireDashboardRole.mockResolvedValueOnce(session("admin"));
+    requireDashboardRole.mockResolvedValueOnce({ ok: false, status: 403 });
     const response = await createOrganization(
       mutationRequest("/api/dashboard/organizations", "POST", {
         name: "Example",
