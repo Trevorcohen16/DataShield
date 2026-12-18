@@ -26,7 +26,7 @@ Do not enable public sign-up to create the first operator. Do not insert Better 
 | `admin` | Read organization metadata and issue/revoke API keys; cannot create organizations or perform Better Auth user/session administration. |
 | `viewer` | Read-only dashboard and organization/API-key metadata access; cannot issue or revoke keys. |
 
-The permission definitions live in `apps/web/lib/auth-permissions.ts`. They are a central policy vocabulary, not a substitute for server-side checks. Every future BFF handler and page must enforce the appropriate permission or role on the server. Hiding a button in the browser is not authorization.
+The permission definitions live in `apps/web/lib/auth-permissions.ts`. The tested policy primitive in `apps/web/lib/operator-invariants.ts` prevents demoting or deleting the final active owner. It must be called inside the same database transaction/lock that applies a future role change or deletion; the primitive alone is not an enforcement boundary. They are a central policy vocabulary, not a substitute for server-side checks. Every future BFF handler and page must enforce the appropriate permission or role on the server. Hiding a button in the browser is not authorization.
 
 ## Schema validation and migration
 
@@ -84,4 +84,5 @@ Do not hand-write Better Auth user or credential rows. Do not create an owner un
 - Require HTTPS in production.
 - Never place the Better Auth database URL or server secrets in browser-exposed variables.
 - Audit operator invitations, role changes, and session revocations without logging passwords, session tokens, or authentication cookies.
+- Enforce the last-owner rule transactionally when implementing operator role changes and deletion; do not rely on a preflight count outside the write transaction.
 - Have a documented recovery procedure before changing or removing the last owner.
