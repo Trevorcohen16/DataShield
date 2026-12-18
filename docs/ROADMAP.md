@@ -55,6 +55,7 @@ This roadmap distinguishes implemented foundations from production-ready capabil
 - [ ] Implement audited operator invitations and role changes
 - [x] Add a tested last-owner protection policy primitive for future role-change/deletion transactions
 - [ ] Enforce the last-owner invariant inside transactional operator role-change/deletion handlers
+- [x] Record the required atomicity guarantees and defer unsafe role-management implementation in ADR-0001
 - [x] Add unit tests for dashboard role authorization policy
 - [x] Add initial origin-checked, role-protected BFF mutations for organization creation and API-key issue/revoke
 - [x] Add safe organization and API-key metadata listing endpoints and BFF reads
