@@ -11,6 +11,7 @@ This document defines the safe first-operator setup. It is deliberately separate
 - The plugin owns the persisted user role field; DataShield does not declare a competing custom role field.
 - DataShield defines three roles: `owner`, `admin`, and `viewer`.
 - Only `owner` is configured as a Better Auth administrative role.
+- All three dashboard roles intentionally lack Better Auth user/session administration permissions. Built-in role changes, bans, unbans, user deletion, and session administration are denied until atomic last-owner enforcement is implemented.
 - The dashboard overview requires a valid session and the role allowlist remains enforced server-side.
 - CI now creates a disposable PostgreSQL 16 service, applies the Better Auth schema, and runs Better Auth's schema check. This validates the schema against a clean temporary database only.
 - The Better Auth schema has **not** been migrated on a production or shared database.
@@ -22,11 +23,11 @@ Do not enable public sign-up to create the first operator. Do not insert Better 
 
 | Role | Intended capability |
 | --- | --- |
-| `owner` | Full operator control, including Better Auth administrative operations and all DataShield dashboard permissions. |
+| `owner` | Full DataShield dashboard control, including organization creation and API-key management. Better Auth user/session administration is deliberately disabled for now. |
 | `admin` | Read organization metadata and issue/revoke API keys; cannot create organizations or perform Better Auth user/session administration. |
 | `viewer` | Read-only dashboard and organization/API-key metadata access; cannot issue or revoke keys. |
 
-The permission definitions live in `apps/web/lib/auth-permissions.ts`. The tested policy primitive in `apps/web/lib/operator-invariants.ts` prevents demoting or deleting the final active owner. It must be called inside the same database transaction/lock that applies a future role change or deletion; the primitive alone is not an enforcement boundary. They are a central policy vocabulary, not a substitute for server-side checks. Every future BFF handler and page must enforce the appropriate permission or role on the server. Hiding a button in the browser is not authorization.
+The permission definitions live in `apps/web/lib/auth-permissions.ts`; `apps/web/lib/auth-permissions.test.ts` verifies that no dashboard role can change user roles, ban/delete users, or revoke sessions through the built-in Admin plugin permissions. The tested policy primitive in `apps/web/lib/operator-invariants.ts` prevents demoting or deleting the final active owner. It must be called inside the same database transaction/lock that applies a future role change or deletion; the primitive alone is not an enforcement boundary. They are a central policy vocabulary, not a substitute for server-side checks. Every future BFF handler and page must enforce the appropriate permission or role on the server. Hiding a button in the browser is not authorization.
 
 ## Schema validation and migration
 
@@ -71,7 +72,7 @@ The official Admin plugin documentation describes custom roles, schema requireme
 5. Run the Better Auth schema check against the target.
 6. Run the official CLI from a trusted operator environment to create the first `owner`.
 7. Verify the persisted role is exactly `owner`, then sign in and verify the session.
-8. Verify that `admin` and `viewer` accounts cannot access Better Auth administrative operations.
+8. Verify that all dashboard roles are denied Better Auth user/session administration operations; those operations remain disabled until transactional last-owner protection is implemented.
 9. Add subsequent operators through an authenticated, audited invitation flow with least-privilege roles.
 10. Keep public sign-up disabled.
 
