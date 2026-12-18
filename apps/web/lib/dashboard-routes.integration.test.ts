@@ -229,6 +229,22 @@ describe("dashboard BFF route integration boundaries", () => {
     );
   });
 
+  it("does not revoke a key when the operator session has been revoked", async () => {
+    requireDashboardRole.mockResolvedValueOnce({ ok: false, status: 401 });
+
+    const response = await revokeKey(
+      mutationRequest(`/api/dashboard/keys/${keyId}`, "DELETE"),
+      { params: Promise.resolve({ keyId }) },
+    );
+
+    expect(response.status).toBe(401);
+    expect(await response.json()).toEqual({
+      error: "Authentication required.",
+    });
+    expect(response.headers.get("cache-control")).toContain("no-store");
+    expect(callDataShieldAdminAPI).not.toHaveBeenCalled();
+  });
+
   it("rejects cross-origin key mutations before authentication or upstream access", async () => {
     const request = new Request(
       `https://dashboard.example.com/api/dashboard/keys/${keyId}`,
