@@ -9,6 +9,7 @@ const { requireDashboardRole } = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/authorization", () => ({ requireDashboardRole }));
+vi.mock("server-only", () => ({}));
 
 import { GET as getOrganizations, POST as createOrganization } from "@/app/api/dashboard/organizations/route";
 import { GET as getKeys, POST as createKey } from "@/app/api/dashboard/organizations/[organizationId]/keys/route";
