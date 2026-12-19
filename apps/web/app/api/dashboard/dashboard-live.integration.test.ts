@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createHash, randomUUID } from "node:crypto";
 import { spawn, type ChildProcess } from "node:child_process";
 import { createServer } from "node:net";
@@ -87,13 +87,16 @@ describe("dashboard BFF against live FastAPI and PostgreSQL", () => {
     process.env.DATASHIELD_API_BASE_URL = apiBaseUrl;
     process.env.DATASHIELD_ADMIN_API_KEY = ADMIN_KEY;
     process.env.BETTER_AUTH_URL = "https://dashboard.example.test";
+    await waitForAPI(apiProcess, `${apiBaseUrl}/health`);
+  }, 20_000);
+
+  beforeEach(() => {
     requireDashboardRole.mockResolvedValue({
       ok: true,
       role: "owner",
       session: { user: { id: "ci-owner" } },
     });
-    await waitForAPI(apiProcess, `${apiBaseUrl}/health`);
-  }, 20_000);
+  });
 
   afterAll(() => {
     apiProcess?.kill("SIGTERM");
