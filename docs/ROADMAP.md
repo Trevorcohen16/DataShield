@@ -41,6 +41,7 @@ This roadmap distinguishes implemented foundations from production-ready capabil
 - [x] Key expiry, revocation, and organization suspension checks
 - [x] Add PostgreSQL CI integration coverage for Alembic migrations, tenant-scoped keys, scope enforcement, suspension, revocation, and audit persistence
 - [x] Add initial two-organization PostgreSQL regression tests for API-key listing and audit-event tenant filters
+- [x] Extend PostgreSQL integration coverage for bootstrap-admin credential separation, one-time key disclosure, safe key metadata, and inactive/expired key rejection
 - [x] Separate bootstrap administrator authentication
 - [x] Organization creation and API-key issue/revoke endpoints
 - [x] Privacy-safe administrative audit events
