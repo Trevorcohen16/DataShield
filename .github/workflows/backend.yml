@@ -67,6 +67,16 @@ jobs:
       - name: Check Alembic migration configuration
         working-directory: apps/api
         run: alembic upgrade head --sql
+      - name: Apply migrations to CI PostgreSQL
+        working-directory: apps/api
+        env:
+          DATASHIELD_DATABASE_URL: postgresql+psycopg://ci:ci@127.0.0.1:5432/datashield_ci
+        run: alembic upgrade head
+      - name: Test tenant and credential behavior on PostgreSQL
+        working-directory: apps/api
+        env:
+          DATASHIELD_TEST_POSTGRES_URL: postgresql+psycopg://ci:ci@127.0.0.1:5432/datashield_ci
+        run: PYTHONPATH=. pytest tests/test_postgres_integration.py -q
       - name: Run SDK tests
         run: pytest packages/python-sdk/tests
       - uses: actions/setup-node@v4
