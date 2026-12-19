@@ -84,3 +84,15 @@ class APIKeySummary(BaseModel):
     expires_at: datetime | None
     last_used_at: datetime | None
     revoked_at: datetime | None
+
+
+class AuditEventSummary(BaseModel):
+    """Safe audit metadata; deliberately excludes the free-form details payload."""
+
+    id: str
+    organization_id: str | None
+    actor_type: str
+    action: str
+    resource_type: str
+    resource_id: str
+    created_at: datetime
