@@ -7,7 +7,7 @@ const navigation = [
   { label: "API playground", href: "/#playground" },
   { label: "API keys", href: "/organizations#api-keys" },
   { label: "Policies", href: "/#policies" },
-  { label: "Activity", href: "/#activity" },
+  { label: "Activity", href: "/activity" },
 ];
 
 const capabilities = [
