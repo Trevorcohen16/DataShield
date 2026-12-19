@@ -63,7 +63,7 @@ def postgres_database(monkeypatch):
 
 
 def test_postgres_migrations_and_tenant_credentials(postgres_database):
-    engine, test_session, client = postgres_database
+    _engine, test_session, client = postgres_database
     suffix = uuid.uuid4().hex[:12]
 
     with test_session() as session:
