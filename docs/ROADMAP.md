@@ -60,6 +60,7 @@ This roadmap distinguishes implemented foundations from production-ready capabil
 - [x] Add unit tests for dashboard role authorization policy
 - [x] Add initial origin-checked, role-protected BFF mutations for organization creation and API-key issue/revoke
 - [x] Add safe organization and API-key metadata listing endpoints and BFF reads
+- [x] Add paginated, filterable audit-event metadata API that omits free-form details
 - [ ] Add per-organization operator membership and remaining BFF operations
 - [x] Add unit tests for BFF input validation, canonical Origin checks, and upstream response allowlists
 - [x] Add unit tests for shared BFF route authorization, origin, cache, and bounded-body helpers
