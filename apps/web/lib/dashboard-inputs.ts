@@ -209,3 +209,51 @@ export function sanitizeAPIKeyListResponse(value: unknown) {
   if (keys.some((item) => item === null)) return null;
   return keys;
 }
+
+
+export type AuditEventSummary = {
+  id: string;
+  organization_id: string | null;
+  actor_type: string;
+  action: string;
+  resource_type: string;
+  resource_id: string;
+  created_at: string;
+};
+
+export function sanitizeAuditEventListResponse(value: unknown): AuditEventSummary[] | null {
+  if (!Array.isArray(value) || value.length > 100) return null;
+  const events = value.map((item): AuditEventSummary | null => {
+    if (!isRecord(item)) return null;
+    if (
+      typeof item.id !== "string" ||
+      !isUUID(item.id) ||
+      !(item.organization_id === null || (typeof item.organization_id === "string" && isUUID(item.organization_id))) ||
+      typeof item.actor_type !== "string" ||
+      item.actor_type.length < 1 ||
+      item.actor_type.length > 32 ||
+      typeof item.action !== "string" ||
+      item.action.length < 1 ||
+      item.action.length > 80 ||
+      typeof item.resource_type !== "string" ||
+      item.resource_type.length < 1 ||
+      item.resource_type.length > 40 ||
+      typeof item.resource_id !== "string" ||
+      item.resource_id.length < 1 ||
+      item.resource_id.length > 64 ||
+      typeof item.created_at !== "string" ||
+      !Number.isFinite(Date.parse(item.created_at))
+    ) return null;
+    return {
+      id: item.id,
+      organization_id: item.organization_id,
+      actor_type: item.actor_type,
+      action: item.action,
+      resource_type: item.resource_type,
+      resource_id: item.resource_id,
+      created_at: item.created_at,
+    };
+  });
+  if (events.some((event) => event === null)) return null;
+  return events as AuditEventSummary[];
+}
