@@ -86,7 +86,6 @@ describe("dashboard BFF against live FastAPI and PostgreSQL", () => {
     process.env.DATASHIELD_API_BASE_URL = apiBaseUrl;
     process.env.DATASHIELD_ADMIN_API_KEY = ADMIN_KEY;
     process.env.BETTER_AUTH_URL = "https://dashboard.example.test";
-    process.env.NODE_ENV = "test";
     requireDashboardRole.mockResolvedValue({
       ok: true,
       role: "owner",
