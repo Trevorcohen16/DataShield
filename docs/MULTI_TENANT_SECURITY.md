@@ -44,6 +44,12 @@ They use a separate bootstrap administrator secret. This is intended for trusted
 
 The `audit_events` table records organization/key creation and key revocation with actor type, action, resource identifiers, safe metadata, and timestamps. It deliberately excludes raw API keys and request text. Audit events should be retained and monitored under an explicit operational retention policy.
 
+## Tenant-isolation verification
+
+The PostgreSQL CI integration suite creates two independent organizations, issues a key to each, and verifies that the organization-key listing returns only the selected tenant's credentials. It also creates distinct audit events and verifies that filtering audit records by one organization never returns the other organization's event. These checks exercise the real PostgreSQL schema and API routes after Alembic migrations.
+
+This is an initial isolation regression test, not a complete tenant-isolation proof: the current product has no persistent customer scan/history resources yet, and future customer-owned tables and queries must receive equivalent positive and negative cross-tenant tests. The bootstrap administrator can intentionally query across organizations; it remains a privileged operator interface, not a customer-facing tenant API.
+
 ## Migrations
 
 Install dependencies and run from `apps/api`:
