@@ -10,7 +10,7 @@ import uuid
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, inspect, select
+from sqlalchemy import create_engine, inspect, select, text
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import NullPool
 
@@ -32,6 +32,9 @@ def postgres_database(monkeypatch):
     assert required_tables <= set(inspector.get_table_names()), (
         "PostgreSQL schema is not migrated; run alembic upgrade head first"
     )
+    with engine.connect() as connection:
+        revision = connection.scalar(text("SELECT version_num FROM alembic_version"))
+    assert revision == "0002_admin_audit_events"
 
     test_session = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 
