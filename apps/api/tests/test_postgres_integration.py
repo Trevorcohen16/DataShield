@@ -93,13 +93,12 @@ def test_postgres_migrations_and_tenant_credentials(postgres_database):
         # A second tenant receives its own key and audit event. The admin
         # listing filters must never mix the two organizations' records.
         with test_session() as session:
-            other_key_record, other_raw_key = create_api_key(
+            _, _other_raw_key = create_api_key(
                 session,
                 organization_id=other_organization_id,
                 name="Other tenant key",
                 scopes={"inspect"},
             )
-            other_key_id = other_key_record.id
             session.add_all(
                 [
                     AuditEvent(
