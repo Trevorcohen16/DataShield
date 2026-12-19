@@ -133,6 +133,10 @@ The response contains the complete `api_key` exactly once. Copy it immediately i
 
 Revokes a key immediately. Repeating the operation is safe and does not create duplicate revocation audit events.
 
+### `GET /api/v1/admin/audit-events?limit=50&offset=0`
+
+Lists administrative audit metadata newest first. Supports optional exact `organization_id` and `action` filters. `limit` is 1–100 and `offset` is non-negative. The response includes event ID, organization ID, actor type, action, resource type/ID, and timestamp. It deliberately excludes the free-form `details` JSON payload to avoid accidentally disclosing secrets or sensitive values as the audit schema evolves.
+
 Administrative mutations create audit records containing action, resource identifiers, safe metadata, and timestamps. Audit records never include raw API keys or submitted privacy text.
 
 ## Policy fields
