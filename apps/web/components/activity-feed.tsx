@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 type AuditEvent = {
   id: string;
@@ -66,7 +66,7 @@ export function ActivityFeed() {
     void loadEvents(0);
   }, [loadEvents]);
 
-  function applyFilters(event: React.FormEvent<HTMLFormElement>) {
+  function applyFilters(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setAppliedOrganizationId(organizationId.trim());
     setAppliedAction(action);
