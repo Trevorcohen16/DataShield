@@ -46,7 +46,7 @@ The `audit_events` table records organization/key creation and key revocation wi
 
 ## Tenant-isolation verification
 
-The PostgreSQL CI integration suite creates two independent organizations, issues a key to each, and verifies that the organization-key listing returns only the selected tenant's credentials. It also creates distinct audit events and verifies that filtering audit records by one organization never returns the other organization's event. These checks exercise the real PostgreSQL schema and API routes after Alembic migrations.
+The PostgreSQL CI integration suite creates two independent organizations and verifies that the organization-key listing returns only the selected tenant's credentials. It also creates distinct audit events and verifies that filtering audit records by one organization never returns the other organization's event. The suite exercises the real administrative API routes to prove that missing credentials and customer API keys cannot access bootstrap administration, that key issuance returns a one-time secret, and that later key metadata omits both the secret and stored digest. It also verifies that database-backed authentication rejects inactive and expired credentials. These checks run against the real PostgreSQL schema after Alembic migrations.
 
 This is an initial isolation regression test, not a complete tenant-isolation proof: the current product has no persistent customer scan/history resources yet, and future customer-owned tables and queries must receive equivalent positive and negative cross-tenant tests. The bootstrap administrator can intentionally query across organizations; it remains a privileged operator interface, not a customer-facing tenant API.
 
