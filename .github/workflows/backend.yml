@@ -96,10 +96,10 @@ jobs:
           BETTER_AUTH_URL: http://localhost:3000
         run: |
           npm install
-          npm run typecheck
-          npm test
           npx auth@1.7.30 migrate --yes --config ./lib/auth.ts
           npx auth@1.7.30 check schema --config ./lib/auth.ts
+          npm run typecheck
+          npm test
           npm run build
       - name: Run synthetic benchmark
         working-directory: apps/api
