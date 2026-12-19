@@ -198,3 +198,54 @@ def test_admin_listing_returns_safe_organization_and_key_metadata(admin_client):
         headers=admin_headers(),
     )
     assert missing.status_code == 404
+
+
+
+def test_audit_event_listing_is_paginated_filtered_and_omits_details(admin_client):
+    client, test_session = admin_client
+    created = client.post(
+        "/api/v1/admin/organizations",
+        headers=admin_headers(),
+        json={"name": "Audit Listing", "slug": "audit-listing"},
+    )
+    assert created.status_code == 201
+    organization_id = created.json()["id"]
+
+    issued = client.post(
+        f"/api/v1/admin/organizations/{organization_id}/keys",
+        headers=admin_headers(),
+        json={"name": "Audit key", "scopes": ["inspect"]},
+    )
+    assert issued.status_code == 201
+
+    response = client.get(
+        f"/api/v1/admin/audit-events?organization_id={organization_id}&limit=1",
+        headers=admin_headers(),
+    )
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+    assert response.json()[0]["action"] == "api_key.created"
+    assert "details" not in response.json()[0]
+    assert "api_key" not in response.json()[0]
+    assert "key_hash" not in response.json()[0]
+
+    filtered = client.get(
+        f"/api/v1/admin/audit-events?organization_id={organization_id}&action=organization.created",
+        headers=admin_headers(),
+    )
+    assert filtered.status_code == 200
+    assert len(filtered.json()) == 1
+    assert filtered.json()[0]["action"] == "organization.created"
+
+    invalid_limit = client.get(
+        "/api/v1/admin/audit-events?limit=101",
+        headers=admin_headers(),
+    )
+    assert invalid_limit.status_code == 422
+
+    with test_session() as session:
+        event = session.scalars(
+            select(AuditEvent).where(AuditEvent.organization_id == organization_id)
+        ).first()
+        assert event is not None
+        assert event.details
