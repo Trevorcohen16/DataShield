@@ -22,6 +22,8 @@ export function ActivityFeed() {
   const [events, setEvents] = useState<AuditEvent[]>([]);
   const [organizationId, setOrganizationId] = useState("");
   const [action, setAction] = useState("");
+  const [appliedOrganizationId, setAppliedOrganizationId] = useState("");
+  const [appliedAction, setAppliedAction] = useState("");
   const [offset, setOffset] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -31,8 +33,8 @@ export function ActivityFeed() {
     setLoading(true);
     setError("");
     const params = new URLSearchParams({ limit: String(PAGE_SIZE + 1), offset: String(nextOffset) });
-    if (organizationId.trim()) params.set("organization_id", organizationId.trim());
-    if (action) params.set("action", action);
+    if (appliedOrganizationId) params.set("organization_id", appliedOrganizationId);
+    if (appliedAction) params.set("action", appliedAction);
     try {
       const response = await fetch(`/api/dashboard/audit-events?${params.toString()}`, {
         cache: "no-store",
@@ -58,7 +60,7 @@ export function ActivityFeed() {
     } finally {
       setLoading(false);
     }
-  }, [organizationId, action]);
+  }, [appliedOrganizationId, appliedAction]);
 
   useEffect(() => {
     void loadEvents(0);
@@ -66,7 +68,9 @@ export function ActivityFeed() {
 
   function applyFilters(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    void loadEvents(0);
+    setAppliedOrganizationId(organizationId.trim());
+    setAppliedAction(action);
+    setOffset(0);
   }
 
   return (
