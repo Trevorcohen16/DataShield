@@ -8,6 +8,7 @@ import {
   sanitizeAPIKeyCreatedResponse,
   sanitizeAPIKeyListResponse,
   sanitizeAPIKeyRevokedResponse,
+  sanitizeAuditEventListResponse,
   sanitizeOrganizationListResponse,
   sanitizeOrganizationResponse,
 } from "./dashboard-inputs";
@@ -136,5 +137,35 @@ describe("dashboard request validation", () => {
     expect(parseJsonObject("[]")).toBeNull();
     expect(parseJsonObject("{")).toBeNull();
     expect(parseJsonObject(JSON.stringify({ data: "x".repeat(9_000) }))).toBeNull();
+  });
+});
+
+
+describe("audit event response validation", () => {
+  it("accepts safe audit metadata and strips unexpected details", () => {
+    const event = {
+      id: "123e4567-e89b-42d3-a456-426614174000",
+      organization_id: "123e4567-e89b-42d3-a456-426614174001",
+      actor_type: "bootstrap_admin_key",
+      action: "api_key.created",
+      resource_type: "api_key",
+      resource_id: "123e4567-e89b-42d3-a456-426614174002",
+      created_at: "2026-12-18T12:00:00Z",
+      details: { api_key: "must-never-reach-browser" },
+    };
+    expect(sanitizeAuditEventListResponse([event])).toEqual([{
+      id: event.id,
+      organization_id: event.organization_id,
+      actor_type: event.actor_type,
+      action: event.action,
+      resource_type: event.resource_type,
+      resource_id: event.resource_id,
+      created_at: event.created_at,
+    }]);
+  });
+
+  it("rejects malformed audit metadata and oversized collections", () => {
+    expect(sanitizeAuditEventListResponse([{ id: "bad" }])).toBeNull();
+    expect(sanitizeAuditEventListResponse(Array.from({ length: 101 }, () => ({})))).toBeNull();
   });
 });
