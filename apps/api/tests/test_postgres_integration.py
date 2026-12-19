@@ -5,6 +5,7 @@ applied the production migrations; SQLite unit tests remain fast and isolated.
 """
 from __future__ import annotations
 
+import hashlib
 import os
 import uuid
 
@@ -46,6 +47,11 @@ def postgres_database(monkeypatch):
             session.close()
 
     monkeypatch.setenv("DATASHIELD_DATABASE_AUTH_ENABLED", "true")
+    admin_key = "datashield-postgres-integration-admin"
+    monkeypatch.setenv(
+        "DATASHIELD_ADMIN_API_KEY_SHA256",
+        hashlib.sha256(admin_key.encode("utf-8")).hexdigest(),
+    )
     monkeypatch.delenv("DATASHIELD_REQUIRE_AUTH", raising=False)
     monkeypatch.delenv("DATASHIELD_API_KEY_SHA256", raising=False)
     app.dependency_overrides[get_db] = override_get_db
@@ -84,6 +90,75 @@ def test_postgres_migrations_and_tenant_credentials(postgres_database):
         session.commit()
 
     try:
+        # A second tenant receives its own key and audit event. The admin
+        # listing filters must never mix the two organizations' records.
+        with test_session() as session:
+            other_key_record, other_raw_key = create_api_key(
+                session,
+                organization_id=other_organization_id,
+                name="Other tenant key",
+                scopes={"inspect"},
+            )
+            other_key_id = other_key_record.id
+            session.add_all(
+                [
+                    AuditEvent(
+                        organization_id=organization_id,
+                        actor_type="admin",
+                        action="tenant.one.event",
+                        resource_type="organization",
+                        resource_id=organization_id,
+                        details={"synthetic": True},
+                    ),
+                    AuditEvent(
+                        organization_id=other_organization_id,
+                        actor_type="admin",
+                        action="tenant.two.event",
+                        resource_type="organization",
+                        resource_id=other_organization_id,
+                        details={"synthetic": True},
+                    ),
+                ]
+            )
+            session.commit()
+
+        admin_headers = {
+            "X-DataShield-Admin-Key": "datashield-postgres-integration-admin"
+        }
+        first_tenant_keys = client.get(
+            f"/api/v1/admin/organizations/{organization_id}/keys",
+            headers=admin_headers,
+        )
+        assert first_tenant_keys.status_code == 200
+        assert {item["id"] for item in first_tenant_keys.json()} == {key_id}
+
+        first_tenant_events = client.get(
+            f"/api/v1/admin/audit-events?organization_id={organization_id}",
+            headers=admin_headers,
+        )
+        assert first_tenant_events.status_code == 200
+        assert first_tenant_events.json()
+        assert {
+            item["organization_id"] for item in first_tenant_events.json()
+        } == {organization_id}
+        assert all(
+            item["action"] != "tenant.two.event"
+            for item in first_tenant_events.json()
+        )
+
+        second_tenant_events = client.get(
+            f"/api/v1/admin/audit-events?organization_id={other_organization_id}",
+            headers=admin_headers,
+        )
+        assert second_tenant_events.status_code == 200
+        assert {
+            item["organization_id"] for item in second_tenant_events.json()
+        } == {other_organization_id}
+        assert any(
+            item["action"] == "tenant.two.event"
+            for item in second_tenant_events.json()
+        )
+
         with test_session() as session:
             stored_key = session.get(APIKey, key_id)
             assert stored_key is not None
