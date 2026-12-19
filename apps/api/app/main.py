@@ -11,6 +11,7 @@ from app.schemas import (
     APIKeyCreatedResponse,
     APIKeyRevokedResponse,
     APIKeySummary,
+    AuditEventSummary,
     AnonymizeRequest,
     AnonymizeResponse,
     Finding,
@@ -327,6 +328,48 @@ def list_organization_api_keys(
             expires_at=record.expires_at,
             last_used_at=record.last_used_at,
             revoked_at=record.revoked_at,
+        )
+        for record in records
+    ]
+
+
+
+@app.get(
+    "/api/v1/admin/audit-events",
+    response_model=list[AuditEventSummary],
+    tags=["administration"],
+    summary="List privacy-safe administrative audit metadata",
+)
+def list_audit_events(
+    request: Request,
+    organization_id: str | None = Query(default=None, max_length=36),
+    action: str | None = Query(default=None, min_length=1, max_length=80),
+    limit: int = Query(default=50, ge=1, le=100),
+    offset: int = Query(default=0, ge=0, le=10_000),
+    _: None = Depends(require_admin_key),
+    session: Session = Depends(get_db),
+) -> list[AuditEventSummary]:
+    enforce_rate_limit(request)
+    statement = select(AuditEvent)
+    if organization_id is not None:
+        statement = statement.where(AuditEvent.organization_id == organization_id)
+    if action is not None:
+        statement = statement.where(AuditEvent.action == action)
+
+    records = session.scalars(
+        statement.order_by(AuditEvent.created_at.desc(), AuditEvent.id.desc())
+        .limit(limit)
+        .offset(offset)
+    ).all()
+    return [
+        AuditEventSummary(
+            id=record.id,
+            organization_id=record.organization_id,
+            actor_type=record.actor_type,
+            action=record.action,
+            resource_type=record.resource_type,
+            resource_id=record.resource_id,
+            created_at=record.created_at,
         )
         for record in records
     ]
