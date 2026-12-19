@@ -6,6 +6,7 @@ applied the production migrations; SQLite unit tests remain fast and isolated.
 from __future__ import annotations
 
 import hashlib
+from datetime import datetime, timedelta, timezone
 import os
 import uuid
 
@@ -124,6 +125,37 @@ def test_postgres_migrations_and_tenant_credentials(postgres_database):
         admin_headers = {
             "X-DataShield-Admin-Key": "datashield-postgres-integration-admin"
         }
+
+        # Bootstrap administration must fail closed without its dedicated
+        # credential; customer API keys are never interchangeable with it.
+        assert client.get("/api/v1/admin/organizations").status_code == 401
+        assert client.get(
+            "/api/v1/admin/organizations",
+            headers={"X-DataShield-Admin-Key": raw_key},
+        ).status_code == 401
+
+        # Exercise issuance through the real admin route and verify that the
+        # one-time secret is absent from subsequent metadata responses.
+        issued = client.post(
+            f"/api/v1/admin/organizations/{other_organization_id}/keys",
+            headers=admin_headers,
+            json={"name": "Route-issued key", "scopes": ["inspect"]},
+        )
+        assert issued.status_code == 201
+        issued_key = issued.json()["api_key"]
+        assert issued_key.startswith("ds_live_")
+        issued_key_id = issued.json()["id"]
+        second_tenant_keys = client.get(
+            f"/api/v1/admin/organizations/{other_organization_id}/keys",
+            headers=admin_headers,
+        )
+        assert second_tenant_keys.status_code == 200
+        assert all(
+            "api_key" not in item and "key_hash" not in item
+            for item in second_tenant_keys.json()
+        )
+        assert any(item["id"] == issued_key_id for item in second_tenant_keys.json())
+
         first_tenant_keys = client.get(
             f"/api/v1/admin/organizations/{organization_id}/keys",
             headers=admin_headers,
@@ -179,6 +211,32 @@ def test_postgres_migrations_and_tenant_credentials(postgres_database):
             json={"text": "safe test content"},
         )
         assert denied_scope.status_code == 403
+
+        # Database-backed authentication rejects inactive and expired keys.
+        with test_session() as session:
+            issued_record = session.get(APIKey, issued_key_id)
+            assert issued_record is not None
+            issued_record.is_active = False
+            session.commit()
+        inactive = client.post(
+            "/api/v1/inspect",
+            headers={"X-API-Key": issued_key},
+            json={"text": "safe test content"},
+        )
+        assert inactive.status_code == 401
+
+        with test_session() as session:
+            issued_record = session.get(APIKey, issued_key_id)
+            assert issued_record is not None
+            issued_record.is_active = True
+            issued_record.expires_at = datetime.now(timezone.utc) - timedelta(minutes=1)
+            session.commit()
+        expired = client.post(
+            "/api/v1/inspect",
+            headers={"X-API-Key": issued_key},
+            json={"text": "safe test content"},
+        )
+        assert expired.status_code == 401
 
         with test_session() as session:
             organization = session.get(Organization, organization_id)
