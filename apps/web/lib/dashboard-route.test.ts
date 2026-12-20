@@ -124,6 +124,11 @@ describe("dashboard route security helpers", () => {
       method: "POST",
       body: JSON.stringify({ value: "x".repeat(9_000) }),
     });
+    const malformedLength = new Request("https://dashboard.example.com", {
+      method: "POST",
+      headers: { "content-length": "not-a-number" },
+      body: JSON.stringify({ value: "safe" }),
+    });
     const malformed = new Request("https://dashboard.example.com", {
       method: "POST",
       body: "{",
@@ -135,6 +140,7 @@ describe("dashboard route security helpers", () => {
 
     expect(await readDashboardJson(oversized)).toBeNull();
     expect(await readDashboardJson(chunkedOversized)).toBeNull();
+    expect(await readDashboardJson(malformedLength)).toBeNull();
     expect(await readDashboardJson(malformed)).toBeNull();
     expect(await readDashboardJson(array)).toBeNull();
   });
