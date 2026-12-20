@@ -16,7 +16,6 @@ describe("Better Auth session integration with PostgreSQL", () => {
 
   beforeAll(async () => {
     context = await auth.$context;
-    await context.checkSchema();
   });
 
   it("authorizes a real database-backed session and denies it immediately after revocation", async () => {
