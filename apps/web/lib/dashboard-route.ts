@@ -60,14 +60,43 @@ export async function authorizeDashboardMutation(
   return { ok: true as const, access };
 }
 
+const MAX_DASHBOARD_BODY_BYTES = 8_192;
+
 export async function readDashboardJson(request: Request) {
-  const contentLength = Number(request.headers.get("content-length") ?? "0");
-  if (Number.isFinite(contentLength) && contentLength > 8_192) return null;
+  const rawContentLength = request.headers.get("content-length");
+  if (rawContentLength !== null) {
+    if (!/^\\d+$/.test(rawContentLength)) return null;
+    if (Number(rawContentLength) > MAX_DASHBOARD_BODY_BYTES) return null;
+  }
+
+  if (!request.body) return null;
+
+  const reader = request.body.getReader();
+  const decoder = new TextDecoder("utf-8", { fatal: true });
+  let bytesRead = 0;
+  let text = "";
 
   try {
-    return parseJsonObject(await request.text());
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+
+      bytesRead += value.byteLength;
+      if (bytesRead > MAX_DASHBOARD_BODY_BYTES) {
+        await reader.cancel();
+        return null;
+      }
+
+      text += decoder.decode(value, { stream: true });
+    }
+
+    text += decoder.decode();
+    return parseJsonObject(text);
   } catch {
+    await reader.cancel().catch(() => undefined);
     return null;
+  } finally {
+    reader.releaseLock();
   }
 }
 
