@@ -49,3 +49,21 @@ def test_rate_limiter_enforces_sliding_window():
 def test_rate_limiter_rejects_invalid_configuration():
     with pytest.raises(ValueError):
         InMemoryRateLimiter(limit=0)
+
+
+
+def test_privacy_endpoint_returns_429_with_retry_after(monkeypatch):
+    from app import security
+
+    limiter = InMemoryRateLimiter(limit=1, window_seconds=30)
+    monkeypatch.setattr(security, "rate_limiter", limiter)
+    monkeypatch.delenv("DATASHIELD_API_KEY_SHA256", raising=False)
+    monkeypatch.setenv("DATASHIELD_REQUIRE_AUTH", "false")
+
+    first = client.post("/api/v1/inspect", json={"text": "hello"})
+    second = client.post("/api/v1/inspect", json={"text": "hello"})
+
+    assert first.status_code == 200
+    assert second.status_code == 429
+    assert second.headers["retry-after"] == "30"
+    assert second.json()["detail"] == "Rate limit exceeded. Try again later."
