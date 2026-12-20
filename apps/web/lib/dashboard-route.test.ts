@@ -120,6 +120,10 @@ describe("dashboard route security helpers", () => {
       headers: { "content-length": "9000" },
       body: JSON.stringify({ value: "x" }),
     });
+    const chunkedOversized = new Request("https://dashboard.example.com", {
+      method: "POST",
+      body: JSON.stringify({ value: "x".repeat(9_000) }),
+    });
     const malformed = new Request("https://dashboard.example.com", {
       method: "POST",
       body: "{",
@@ -130,6 +134,7 @@ describe("dashboard route security helpers", () => {
     });
 
     expect(await readDashboardJson(oversized)).toBeNull();
+    expect(await readDashboardJson(chunkedOversized)).toBeNull();
     expect(await readDashboardJson(malformed)).toBeNull();
     expect(await readDashboardJson(array)).toBeNull();
   });
