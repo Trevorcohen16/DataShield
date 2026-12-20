@@ -65,7 +65,7 @@ const MAX_DASHBOARD_BODY_BYTES = 8_192;
 export async function readDashboardJson(request: Request) {
   const rawContentLength = request.headers.get("content-length");
   if (rawContentLength !== null) {
-    if (!/^\\d+$/.test(rawContentLength)) return null;
+    if (!/^\d+$/.test(rawContentLength)) return null;
     if (Number(rawContentLength) > MAX_DASHBOARD_BODY_BYTES) return null;
   }
 
