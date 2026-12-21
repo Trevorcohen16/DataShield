@@ -7,6 +7,7 @@ import threading
 import time
 from collections import defaultdict, deque
 
+import redis
 from fastapi import Depends, Header, HTTPException, Request
 from sqlalchemy.orm import Session
 
@@ -106,7 +107,7 @@ def api_key_auth(required_scope: str):
 
 
 class InMemoryRateLimiter:
-    """Per-process sliding-window limiter; use a shared store in production."""
+    """Per-process sliding-window limiter for local development and tests."""
 
     def __init__(self, limit: int = 60, window_seconds: int = 60) -> None:
         if limit < 1 or window_seconds < 1:
@@ -129,17 +130,87 @@ class InMemoryRateLimiter:
             return True
 
 
-rate_limiter = InMemoryRateLimiter(
-    limit=int(os.getenv("DATASHIELD_RATE_LIMIT", "60")),
-    window_seconds=int(os.getenv("DATASHIELD_RATE_WINDOW_SECONDS", "60")),
-)
+class RedisRateLimiter:
+    """Atomic shared sliding-window limiter; identities are hashed before storage."""
+
+    _SCRIPT = """
+    local key = KEYS[1]
+    local now_ms = tonumber(ARGV[1])
+    local window_ms = tonumber(ARGV[2])
+    local max_requests = tonumber(ARGV[3])
+    local member = ARGV[4]
+    redis.call('ZREMRANGEBYSCORE', key, '-inf', now_ms - window_ms)
+    local count = redis.call('ZCARD', key)
+    if count >= max_requests then
+        return 0
+    end
+    redis.call('ZADD', key, now_ms, member)
+    redis.call('PEXPIRE', key, window_ms + 1000)
+    return 1
+    """
+
+    def __init__(
+        self,
+        client: redis.Redis,
+        limit: int = 60,
+        window_seconds: int = 60,
+        namespace: str = "datashield:rate-limit:v1",
+    ) -> None:
+        if limit < 1 or window_seconds < 1:
+            raise ValueError("Rate limit and window must be positive")
+        self.client = client
+        self.limit = limit
+        self.window_seconds = window_seconds
+        self.namespace = namespace
+
+    def check(self, identity: str) -> bool:
+        identity_digest = hashlib.sha256(identity.encode("utf-8")).hexdigest()
+        redis_key = f"{self.namespace}:{identity_digest}"
+        now_ms = time.time_ns() // 1_000_000
+        member = f"{now_ms}:{time.time_ns()}"
+        result = self.client.eval(
+            self._SCRIPT,
+            1,
+            redis_key,
+            now_ms,
+            self.window_seconds * 1000,
+            self.limit,
+            member,
+        )
+        return bool(result)
+
+
+def _build_rate_limiter():
+    limit = int(os.getenv("DATASHIELD_RATE_LIMIT", "60"))
+    window_seconds = int(os.getenv("DATASHIELD_RATE_WINDOW_SECONDS", "60"))
+    redis_url = os.getenv("DATASHIELD_REDIS_URL", "").strip()
+    if redis_url:
+        return RedisRateLimiter(
+            redis.Redis.from_url(redis_url, socket_connect_timeout=2, socket_timeout=2),
+            limit=limit,
+            window_seconds=window_seconds,
+        )
+    return InMemoryRateLimiter(limit=limit, window_seconds=window_seconds)
+
+
+rate_limiter = _build_rate_limiter()
 
 
 def enforce_rate_limit(request: Request, identity: str | None = None) -> None:
-    """Limit authenticated keys separately; use client IP in local legacy mode."""
+    """Use shared Redis when configured; Redis errors fail closed with HTTP 503."""
     client_host = request.client.host if request.client else "unknown"
     rate_limit_key = f"key:{identity}" if identity else f"ip:{client_host}"
-    if not rate_limiter.check(rate_limit_key):
+    try:
+        allowed = rate_limiter.check(rate_limit_key)
+    except redis.RedisError as exc:
+        if isinstance(rate_limiter, RedisRateLimiter):
+            raise HTTPException(
+                status_code=503,
+                detail="Shared rate limiting is temporarily unavailable",
+                headers={"Retry-After": str(rate_limiter.window_seconds)},
+            ) from exc
+        raise
+    if not allowed:
         raise HTTPException(
             status_code=429,
             detail="Rate limit exceeded. Try again later.",
