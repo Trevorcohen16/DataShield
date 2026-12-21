@@ -98,3 +98,36 @@ def test_redis_limiter_fails_closed_when_shared_store_is_unavailable(monkeypatch
     assert response.status_code == 503
     assert response.headers["retry-after"] == "15"
     assert response.json()["detail"] == "Shared rate limiting is temporarily unavailable"
+
+
+def test_organization_quota_is_shared_across_distinct_api_keys(monkeypatch):
+    from fastapi import HTTPException, Request
+
+    from app import security
+
+    scope = {
+        "type": "http",
+        "http_version": "1.1",
+        "method": "POST",
+        "scheme": "http",
+        "path": "/api/v1/inspect",
+        "raw_path": b"/api/v1/inspect",
+        "query_string": b"",
+        "headers": [],
+        "client": ("127.0.0.1", 12345),
+        "server": ("testserver", 80),
+    }
+    request = Request(scope)
+    monkeypatch.setattr(security, "rate_limiter", InMemoryRateLimiter(limit=10, window_seconds=60))
+    monkeypatch.setattr(
+        security,
+        "organization_rate_limiter",
+        InMemoryRateLimiter(limit=1, window_seconds=60),
+    )
+
+    security.enforce_rate_limit(request, "key-a", "org-shared")
+    with pytest.raises(HTTPException) as exc:
+        security.enforce_rate_limit(request, "key-b", "org-shared")
+
+    assert exc.value.status_code == 429
+    assert exc.value.detail == "Organization rate limit exceeded. Try again later."
