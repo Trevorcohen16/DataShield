@@ -2,7 +2,7 @@ from sqlalchemy import create_engine, inspect
 from sqlalchemy.orm import Session
 
 from app.db import Base
-from app.models import APIKey, AuditEvent, Organization, UsageEvent
+from app.models import APIKey, AuditEvent, Organization
 
 
 def test_organization_and_api_key_schema_support_tenant_isolation():
