@@ -56,7 +56,7 @@ The Next.js BFF sends the raw secret in `X-DataShield-Admin-Key` from server to 
 
 ## Rate limiting
 
-The API uses a 60-request, 60-second sliding window by default. Configure the policy with `DATASHIELD_RATE_LIMIT` and `DATASHIELD_RATE_WINDOW_SECONDS`. In database-auth mode, the identity is the authenticated API-key record ID; legacy/local and administrative requests are bucketed by client IP.
+The API enforces two independent limits for database-authenticated customer requests: a per-key limit of 60 requests per 60 seconds and an organization-wide limit of 600 requests per 60 seconds by default. Configure them with `DATASHIELD_RATE_LIMIT`, `DATASHIELD_RATE_WINDOW_SECONDS`, `DATASHIELD_ORG_RATE_LIMIT`, and `DATASHIELD_ORG_RATE_WINDOW_SECONDS`. This prevents an organization from bypassing its shared allowance by creating multiple API keys. Legacy/local and administrative requests are bucketed by client IP and use the per-key/IP limit.
 
 For a shared limiter across workers and replicas, configure:
 
@@ -64,7 +64,7 @@ For a shared limiter across workers and replicas, configure:
 
 When this variable is present, the API uses an atomic Redis sorted-set sliding window. Each request is recorded through one Lua script, expired entries are pruned atomically, and keys receive a TTL. The identity is SHA-256 hashed before it is used in the Redis key; raw API keys and client identity strings are not stored as key names. If Redis is unavailable, protected requests fail closed with HTTP 503 rather than silently falling back to a per-process limiter. Without a Redis URL, the in-memory limiter remains available for local development and single-process tests only.
 
-Use a private Redis network, TLS/authentication where supported by the provider, and a dedicated least-privilege Redis credential. Deploy behind a correctly configured trusted proxy; do not blindly trust forwarded-IP headers. Organization-level quotas and gateway-level abuse controls remain future work.
+Use a private Redis network, TLS/authentication where supported by the provider, and a dedicated least-privilege Redis credential. Deploy behind a correctly configured trusted proxy; do not blindly trust forwarded-IP headers. These are initial fixed-window-policy quotas implemented with a sliding-window algorithm; configurable plan tiers, quota reporting, gateway-level abuse controls, and operational resilience testing remain future work.
 
 ## Before public launch
 
