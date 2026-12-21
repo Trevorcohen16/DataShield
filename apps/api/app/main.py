@@ -86,7 +86,7 @@ def inspect(
     request: Request,
     auth: AuthenticatedAPIKey | None = Depends(api_key_auth("inspect")),
 ) -> InspectionResponse:
-    enforce_rate_limit(request, auth.key_id if auth else None)
+    enforce_rate_limit(request, auth.key_id if auth else None, auth.organization_id if auth else None)
     detections = detect_sensitive_data(payload.text, _policy_from_request(payload))
     return InspectionResponse(
         findings=[Finding(**item) for item in findings_for_inspection(detections)],
