@@ -180,39 +180,66 @@ class RedisRateLimiter:
         return bool(result)
 
 
-def _build_rate_limiter():
-    limit = int(os.getenv("DATASHIELD_RATE_LIMIT", "60"))
-    window_seconds = int(os.getenv("DATASHIELD_RATE_WINDOW_SECONDS", "60"))
+def _build_rate_limiter(*, limit: int, window_seconds: int, namespace: str):
     redis_url = os.getenv("DATASHIELD_REDIS_URL", "").strip()
     if redis_url:
         return RedisRateLimiter(
             redis.Redis.from_url(redis_url, socket_connect_timeout=2, socket_timeout=2),
             limit=limit,
             window_seconds=window_seconds,
+            namespace=namespace,
         )
     return InMemoryRateLimiter(limit=limit, window_seconds=window_seconds)
 
 
-rate_limiter = _build_rate_limiter()
+rate_window_seconds = int(os.getenv("DATASHIELD_RATE_WINDOW_SECONDS", "60"))
+rate_limiter = _build_rate_limiter(
+    limit=int(os.getenv("DATASHIELD_RATE_LIMIT", "60")),
+    window_seconds=rate_window_seconds,
+    namespace="datashield:rate-limit:key:v1",
+)
+organization_rate_limiter = _build_rate_limiter(
+    limit=int(os.getenv("DATASHIELD_ORG_RATE_LIMIT", "600")),
+    window_seconds=int(os.getenv("DATASHIELD_ORG_RATE_WINDOW_SECONDS", str(rate_window_seconds))),
+    namespace="datashield:rate-limit:organization:v1",
+)
 
 
-def enforce_rate_limit(request: Request, identity: str | None = None) -> None:
-    """Use shared Redis when configured; Redis errors fail closed with HTTP 503."""
-    client_host = request.client.host if request.client else "unknown"
-    rate_limit_key = f"key:{identity}" if identity else f"ip:{client_host}"
+def _check_limiter(limiter, identity: str, *, message: str) -> None:
     try:
-        allowed = rate_limiter.check(rate_limit_key)
+        allowed = limiter.check(identity)
     except redis.RedisError as exc:
-        if isinstance(rate_limiter, RedisRateLimiter):
+        if isinstance(limiter, RedisRateLimiter):
             raise HTTPException(
                 status_code=503,
                 detail="Shared rate limiting is temporarily unavailable",
-                headers={"Retry-After": str(rate_limiter.window_seconds)},
+                headers={"Retry-After": str(limiter.window_seconds)},
             ) from exc
         raise
     if not allowed:
         raise HTTPException(
             status_code=429,
-            detail="Rate limit exceeded. Try again later.",
-            headers={"Retry-After": str(rate_limiter.window_seconds)},
+            detail=message,
+            headers={"Retry-After": str(limiter.window_seconds)},
+        )
+
+
+def enforce_rate_limit(
+    request: Request,
+    identity: str | None = None,
+    organization_id: str | None = None,
+) -> None:
+    """Enforce per-key/IP and, for tenant keys, organization-wide limits."""
+    client_host = request.client.host if request.client else "unknown"
+    rate_limit_key = f"key:{identity}" if identity else f"ip:{client_host}"
+    _check_limiter(
+        rate_limiter,
+        rate_limit_key,
+        message="Rate limit exceeded. Try again later.",
+    )
+    if organization_id:
+        _check_limiter(
+            organization_rate_limiter,
+            f"organization:{organization_id}",
+            message="Organization rate limit exceeded. Try again later.",
         )
