@@ -56,9 +56,15 @@ The Next.js BFF sends the raw secret in `X-DataShield-Admin-Key` from server to 
 
 ## Rate limiting
 
-The current implementation allows 60 requests per API key per 60-second sliding window in database-auth mode, or per client IP in legacy/local and administrative modes. Configure with `DATASHIELD_RATE_LIMIT` and `DATASHIELD_RATE_WINDOW_SECONDS`.
+The API uses a 60-request, 60-second sliding window by default. Configure the policy with `DATASHIELD_RATE_LIMIT` and `DATASHIELD_RATE_WINDOW_SECONDS`. In database-auth mode, the identity is the authenticated API-key record ID; legacy/local and administrative requests are bucketed by client IP.
 
-**Limitation:** this limiter is in-memory and local to one process. It resets on restart and does not coordinate workers or replicas. Use a shared Redis-backed limiter or gateway limits before horizontal scaling. Deploy behind a correctly configured trusted proxy; do not blindly trust forwarded-IP headers.
+For a shared limiter across workers and replicas, configure:
+
+- `DATASHIELD_REDIS_URL=redis://<redis-host>:6379/0`
+
+When this variable is present, the API uses an atomic Redis sorted-set sliding window. Each request is recorded through one Lua script, expired entries are pruned atomically, and keys receive a TTL. The identity is SHA-256 hashed before it is used in the Redis key; raw API keys and client identity strings are not stored as key names. If Redis is unavailable, protected requests fail closed with HTTP 503 rather than silently falling back to a per-process limiter. Without a Redis URL, the in-memory limiter remains available for local development and single-process tests only.
+
+Use a private Redis network, TLS/authentication where supported by the provider, and a dedicated least-privilege Redis credential. Deploy behind a correctly configured trusted proxy; do not blindly trust forwarded-IP headers. Organization-level quotas and gateway-level abuse controls remain future work.
 
 ## Before public launch
 
