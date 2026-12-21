@@ -1,11 +1,14 @@
+from datetime import datetime
+from time import perf_counter
+
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, status
-from sqlalchemy import select
+from sqlalchemy import case, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.db import get_db
 from app.detection.policy import InspectionPolicy
-from app.models import APIKey, AuditEvent, Organization
+from app.models import APIKey, AuditEvent, Organization, UsageEvent
 from app.schemas import (
     APIKeyCreateRequest,
     APIKeyCreatedResponse,
@@ -19,6 +22,7 @@ from app.schemas import (
     InspectionResponse,
     OrganizationCreateRequest,
     OrganizationResponse,
+    UsageSummaryResponse,
 )
 from app.security import api_key_auth, enforce_rate_limit, require_admin_key
 from app.services.api_keys import (
@@ -85,13 +89,24 @@ def inspect(
     payload: InspectionRequest,
     request: Request,
     auth: AuthenticatedAPIKey | None = Depends(api_key_auth("inspect")),
+    session: Session = Depends(get_db),
 ) -> InspectionResponse:
+    started = perf_counter()
     enforce_rate_limit(
         request,
         auth.key_id if auth else None,
         auth.organization_id if auth else None,
     )
     detections = detect_sensitive_data(payload.text, _policy_from_request(payload))
+    if auth is not None:
+        session.add(UsageEvent(
+            organization_id=auth.organization_id,
+            api_key_id=auth.key_id,
+            operation="inspect",
+            inspected_characters=len(payload.text),
+            duration_ms=max(0, round((perf_counter() - started) * 1000)),
+        ))
+        session.commit()
     return InspectionResponse(
         findings=[Finding(**item) for item in findings_for_inspection(detections)],
         inspected_characters=len(payload.text),
@@ -112,12 +127,27 @@ def anonymize(
     payload: AnonymizeRequest,
     request: Request,
     auth: AuthenticatedAPIKey | None = Depends(api_key_auth("anonymize")),
+    session: Session = Depends(get_db),
 ) -> AnonymizeResponse:
-    enforce_rate_limit(request, auth.key_id if auth else None)
+    started = perf_counter()
+    enforce_rate_limit(
+        request,
+        auth.key_id if auth else None,
+        auth.organization_id if auth else None,
+    )
     protected_text, findings = inspect_and_redact(
         payload.text,
         _policy_from_request(payload),
     )
+    if auth is not None:
+        session.add(UsageEvent(
+            organization_id=auth.organization_id,
+            api_key_id=auth.key_id,
+            operation="anonymize",
+            inspected_characters=len(payload.text),
+            duration_ms=max(0, round((perf_counter() - started) * 1000)),
+        ))
+        session.commit()
     return AnonymizeResponse(
         protected_text=protected_text,
         findings=[Finding(**item) for item in findings],
@@ -336,6 +366,50 @@ def list_organization_api_keys(
         for record in records
     ]
 
+
+
+@app.get(
+    "/api/v1/admin/organizations/{organization_id}/usage",
+    response_model=UsageSummaryResponse,
+    tags=["administration"],
+    summary="Get privacy-safe aggregate usage for one organization",
+)
+def get_organization_usage(
+    organization_id: str,
+    request: Request,
+    period_start: datetime | None = Query(default=None),
+    period_end: datetime | None = Query(default=None),
+    _: None = Depends(require_admin_key),
+    session: Session = Depends(get_db),
+) -> UsageSummaryResponse:
+    enforce_rate_limit(request)
+    if period_start is not None and period_end is not None and period_start > period_end:
+        raise HTTPException(status_code=422, detail="period_start must not exceed period_end")
+    if session.get(Organization, organization_id) is None:
+        raise HTTPException(status_code=404, detail="Organization not found")
+
+    statement = select(
+        func.count(UsageEvent.id),
+        func.sum(case((UsageEvent.operation == "inspect", 1), else_=0)),
+        func.sum(case((UsageEvent.operation == "anonymize", 1), else_=0)),
+        func.coalesce(func.sum(UsageEvent.inspected_characters), 0),
+        func.coalesce(func.avg(UsageEvent.duration_ms), 0.0),
+    ).where(UsageEvent.organization_id == organization_id)
+    if period_start is not None:
+        statement = statement.where(UsageEvent.created_at >= period_start)
+    if period_end is not None:
+        statement = statement.where(UsageEvent.created_at <= period_end)
+    total, inspect_count, anonymize_count, characters, average_ms = session.execute(statement).one()
+    return UsageSummaryResponse(
+        organization_id=organization_id,
+        total_requests=total or 0,
+        inspect_requests=inspect_count or 0,
+        anonymize_requests=anonymize_count or 0,
+        inspected_characters=characters or 0,
+        average_duration_ms=round(float(average_ms or 0), 2),
+        period_start=period_start,
+        period_end=period_end,
+    )
 
 
 @app.get(
