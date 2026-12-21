@@ -96,3 +96,14 @@ class AuditEventSummary(BaseModel):
     resource_type: str
     resource_id: str
     created_at: datetime
+
+
+class UsageSummaryResponse(BaseModel):
+    organization_id: str
+    total_requests: int
+    inspect_requests: int
+    anonymize_requests: int
+    inspected_characters: int
+    average_duration_ms: float
+    period_start: datetime | None
+    period_end: datetime | None
