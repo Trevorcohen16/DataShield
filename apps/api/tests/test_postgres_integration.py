@@ -30,7 +30,7 @@ def postgres_database(monkeypatch):
 
     engine = create_engine(database_url, poolclass=NullPool, pool_pre_ping=True)
     inspector = inspect(engine)
-    required_tables = {"organizations", "api_keys", "audit_events", "usage_events", "alembic_version"}
+    required_tables = {\n        "organizations", "api_keys", "audit_events", "usage_events", "alembic_version"\n    }
     assert required_tables <= set(inspector.get_table_names()), (
         "PostgreSQL schema is not migrated; run alembic upgrade head first"
     )
