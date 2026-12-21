@@ -51,6 +51,13 @@ def test_rate_limiter_rejects_invalid_configuration():
         InMemoryRateLimiter(limit=0)
 
 
+def test_rate_limiter_keeps_client_windows_isolated():
+    limiter = InMemoryRateLimiter(limit=1, window_seconds=10)
+    assert limiter.check("client-a", now=1)
+    assert not limiter.check("client-a", now=2)
+    assert limiter.check("client-b", now=2)
+
+
 
 def test_privacy_endpoint_returns_429_with_retry_after(monkeypatch):
     from app import security
