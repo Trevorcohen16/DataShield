@@ -47,6 +47,15 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -63,6 +72,8 @@ jobs:
         run: pip install -e "./packages/python-sdk[test]"
       - name: Run backend tests
         working-directory: apps/api
+        env:
+          DATASHIELD_TEST_REDIS_URL: redis://127.0.0.1:6379/1
         run: PYTHONPATH=. pytest
       - name: Check Alembic migration configuration
         working-directory: apps/api
@@ -90,7 +101,6 @@ jobs:
       - name: Check web application and Better Auth schema
         working-directory: apps/web
         env:
-          # CI-only PostgreSQL service. Never points at a developer or production database.
           DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/datashield_ci
           BETTER_AUTH_SECRET: ci-only-secret-value-not-for-deployment-0000000000000000
           BETTER_AUTH_URL: http://localhost:3000
