@@ -30,7 +30,13 @@ def postgres_database(monkeypatch):
 
     engine = create_engine(database_url, poolclass=NullPool, pool_pre_ping=True)
     inspector = inspect(engine)
-    required_tables = {\n        "organizations", "api_keys", "audit_events", "usage_events", "alembic_version"\n    }
+    required_tables = {
+        "organizations",
+        "api_keys",
+        "audit_events",
+        "usage_events",
+        "alembic_version",
+    }
     assert required_tables <= set(inspector.get_table_names()), (
         "PostgreSQL schema is not migrated; run alembic upgrade head first"
     )
@@ -296,7 +302,12 @@ def test_postgres_migrations_and_tenant_credentials(postgres_database):
             assert event.organization_id == organization_id
     finally:
         with test_session() as session:
-            session.query(UsageEvent).filter(\n                UsageEvent.organization_id.in_([organization_id, other_organization_id])\n            ).delete(synchronize_session=False)\n            session.query(AuditEvent).filter(
+            session.query(UsageEvent).filter(
+                UsageEvent.organization_id.in_(
+                    [organization_id, other_organization_id]
+                )
+            ).delete(synchronize_session=False)
+            session.query(AuditEvent).filter(
                 AuditEvent.organization_id.in_(
                     [organization_id, other_organization_id]
                 )
