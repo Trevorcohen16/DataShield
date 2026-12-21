@@ -49,3 +49,23 @@ def test_redis_keys_do_not_contain_raw_identity(redis_client):
     assert limiter.check(identity)
     keys = redis_client.scan_iter(match=f"{limiter.namespace}:*")
     assert all(identity not in key for key in keys)
+
+
+def test_organization_quota_is_shared_across_instances(redis_client):
+    organization_id = f"organization:{uuid.uuid4()}"
+    first = RedisRateLimiter(
+        redis_client,
+        limit=2,
+        window_seconds=30,
+        namespace="datashield:test:organization:v1",
+    )
+    second = RedisRateLimiter(
+        redis_client,
+        limit=2,
+        window_seconds=30,
+        namespace="datashield:test:organization:v1",
+    )
+
+    assert first.check(organization_id)
+    assert second.check(organization_id)
+    assert not first.check(organization_id)
