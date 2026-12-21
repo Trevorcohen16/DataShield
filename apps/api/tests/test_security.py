@@ -74,3 +74,27 @@ def test_privacy_endpoint_returns_429_with_retry_after(monkeypatch):
     assert second.status_code == 429
     assert second.headers["retry-after"] == "30"
     assert second.json()["detail"] == "Rate limit exceeded. Try again later."
+
+
+def test_redis_limiter_fails_closed_when_shared_store_is_unavailable(monkeypatch):
+    import redis
+    from fastapi.testclient import TestClient
+
+    from app import security
+
+    class UnavailableRedis:
+        def eval(self, *args, **kwargs):
+            raise redis.ConnectionError("synthetic outage")
+
+    monkeypatch.setattr(
+        security,
+        "rate_limiter",
+        security.RedisRateLimiter(UnavailableRedis(), limit=2, window_seconds=15),
+    )
+    monkeypatch.delenv("DATASHIELD_API_KEY_SHA256", raising=False)
+    monkeypatch.setenv("DATASHIELD_REQUIRE_AUTH", "false")
+
+    response = TestClient(app).post("/api/v1/inspect", json={"text": "hello"})
+    assert response.status_code == 503
+    assert response.headers["retry-after"] == "15"
+    assert response.json()["detail"] == "Shared rate limiting is temporarily unavailable"
