@@ -18,7 +18,7 @@ from sqlalchemy.pool import NullPool
 
 from app.db import get_db
 from app.main import app
-from app.models import APIKey, AuditEvent, Organization
+from app.models import APIKey, AuditEvent, Organization, UsageEvent
 from app.services.api_keys import create_api_key, hash_api_key, revoke_api_key
 
 
@@ -30,13 +30,13 @@ def postgres_database(monkeypatch):
 
     engine = create_engine(database_url, poolclass=NullPool, pool_pre_ping=True)
     inspector = inspect(engine)
-    required_tables = {"organizations", "api_keys", "audit_events", "alembic_version"}
+    required_tables = {"organizations", "api_keys", "audit_events", "usage_events", "alembic_version"}
     assert required_tables <= set(inspector.get_table_names()), (
         "PostgreSQL schema is not migrated; run alembic upgrade head first"
     )
     with engine.connect() as connection:
         revision = connection.scalar(text("SELECT version_num FROM alembic_version"))
-    assert revision == "0002_admin_audit_events"
+    assert revision == "0003_usage_events"
 
     test_session = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 
@@ -205,6 +205,18 @@ def test_postgres_migrations_and_tenant_credentials(postgres_database):
         )
         assert accepted.status_code == 200
 
+        usage = client.get(
+            f"/api/v1/admin/organizations/{organization_id}/usage",
+            headers=admin_headers,
+        )
+        assert usage.status_code == 200
+        usage_summary = usage.json()
+        assert usage_summary["total_requests"] == 1
+        assert usage_summary["inspect_requests"] == 1
+        assert usage_summary["anonymize_requests"] == 0
+        assert usage_summary["inspected_characters"] == len("safe test content")
+        assert "safe test content" not in str(usage_summary)
+
         denied_scope = client.post(
             "/api/v1/anonymize",
             headers={"X-API-Key": raw_key},
@@ -284,7 +296,7 @@ def test_postgres_migrations_and_tenant_credentials(postgres_database):
             assert event.organization_id == organization_id
     finally:
         with test_session() as session:
-            session.query(AuditEvent).filter(
+            session.query(UsageEvent).filter(\n                UsageEvent.organization_id.in_([organization_id, other_organization_id])\n            ).delete(synchronize_session=False)\n            session.query(AuditEvent).filter(
                 AuditEvent.organization_id.in_(
                     [organization_id, other_organization_id]
                 )
