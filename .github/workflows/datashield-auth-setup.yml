@@ -46,7 +46,7 @@ jobs:
         run: npm install --no-save --package-lock=false
 
       - name: Apply Better Auth schema
-        run: npx --yes auth@1.7.30 migrate --config ./lib/auth.ts --yes
+        run: npx --yes auth@latest migrate --config ./lib/auth.ts --yes
 
       - name: Create the initial DataShield owner
         if: inputs.action == 'bootstrap_owner'
@@ -55,4 +55,4 @@ jobs:
         shell: bash
         run: |
           test -n "$DATASHIELD_OWNER_INITIAL_PASSWORD" || { echo "::error::Add DATASHIELD_OWNER_INITIAL_PASSWORD as a GitHub Actions secret before bootstrapping the owner."; exit 1; }
-          npx --yes auth@1.7.30 create-admin --config ./lib/auth.ts --email mutemacohen@gmail.com --name "DataShield Owner" --role owner --password "$DATASHIELD_OWNER_INITIAL_PASSWORD"
+          npx --yes auth@latest create-admin --config ./lib/auth.ts --email mutemacohen@gmail.com --name "DataShield Owner" --role owner --password "$DATASHIELD_OWNER_INITIAL_PASSWORD" --yes
