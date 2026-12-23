@@ -11,6 +11,7 @@ import {
   sanitizeAuditEventListResponse,
   sanitizeOrganizationListResponse,
   sanitizeOrganizationResponse,
+  sanitizeUsageSummaryResponse,
 } from "./dashboard-inputs";
 
 describe("dashboard request validation", () => {
@@ -167,5 +168,41 @@ describe("audit event response validation", () => {
   it("rejects malformed audit metadata and oversized collections", () => {
     expect(sanitizeAuditEventListResponse([{ id: "bad" }])).toBeNull();
     expect(sanitizeAuditEventListResponse(Array.from({ length: 101 }, () => ({})))).toBeNull();
+  });
+});
+
+
+describe("usage summary response validation", () => {
+  const organizationId = "8c6d8a5e-6f2a-4a44-9a1f-3a7b1e4c5d6f";
+  const validUsage = {
+    organization_id: organizationId,
+    total_requests: 12,
+    inspect_requests: 8,
+    anonymize_requests: 4,
+    inspected_characters: 2400,
+    average_duration_ms: 3.25,
+    period_start: "2026-12-01T00:00:00Z",
+    period_end: null,
+  };
+
+  it("accepts privacy-safe aggregate usage metrics", () => {
+    expect(sanitizeUsageSummaryResponse(validUsage, organizationId)).toEqual(validUsage);
+  });
+
+  it("rejects usage data for another organization", () => {
+    expect(sanitizeUsageSummaryResponse(
+      { ...validUsage, organization_id: "9c6d8a5e-6f2a-4a44-9a1f-3a7b1e4c5d6f" },
+      organizationId,
+    )).toBeNull();
+  });
+
+  it("rejects inconsistent request totals and negative metrics", () => {
+    expect(sanitizeUsageSummaryResponse({ ...validUsage, total_requests: 13 }, organizationId)).toBeNull();
+    expect(sanitizeUsageSummaryResponse({ ...validUsage, inspected_characters: -1 }, organizationId)).toBeNull();
+  });
+
+  it("rejects non-finite latency and malformed dates", () => {
+    expect(sanitizeUsageSummaryResponse({ ...validUsage, average_duration_ms: Number.NaN }, organizationId)).toBeNull();
+    expect(sanitizeUsageSummaryResponse({ ...validUsage, period_start: "not-a-date" }, organizationId)).toBeNull();
   });
 });
