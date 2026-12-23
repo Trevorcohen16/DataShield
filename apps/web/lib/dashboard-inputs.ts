@@ -288,6 +288,9 @@ export function sanitizeUsageSummaryResponse(
       Number.isSafeInteger(value[field]) &&
       value[field] >= 0
     ) ||
+    typeof value.inspect_requests !== "number" ||
+    typeof value.anonymize_requests !== "number" ||
+    typeof value.total_requests !== "number" ||
     value.inspect_requests + value.anonymize_requests !== value.total_requests ||
     typeof value.average_duration_ms !== "number" ||
     !Number.isFinite(value.average_duration_ms) ||
