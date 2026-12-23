@@ -275,22 +275,15 @@ export function sanitizeUsageSummaryResponse(
   expectedOrganizationId: string,
 ): UsageSummary | null {
   if (!isRecord(value)) return null;
-  const integerFields = [
-    "total_requests",
-    "inspect_requests",
-    "anonymize_requests",
-    "inspected_characters",
-  ] as const;
+  const isNonNegativeSafeInteger = (item: unknown): item is number =>
+    typeof item === "number" && Number.isSafeInteger(item) && item >= 0;
+
   if (
     value.organization_id !== expectedOrganizationId ||
-    !integerFields.every((field) =>
-      typeof value[field] === "number" &&
-      Number.isSafeInteger(value[field]) &&
-      value[field] >= 0
-    ) ||
-    typeof value.inspect_requests !== "number" ||
-    typeof value.anonymize_requests !== "number" ||
-    typeof value.total_requests !== "number" ||
+    !isNonNegativeSafeInteger(value.total_requests) ||
+    !isNonNegativeSafeInteger(value.inspect_requests) ||
+    !isNonNegativeSafeInteger(value.anonymize_requests) ||
+    !isNonNegativeSafeInteger(value.inspected_characters) ||
     value.inspect_requests + value.anonymize_requests !== value.total_requests ||
     typeof value.average_duration_ms !== "number" ||
     !Number.isFinite(value.average_duration_ms) ||
