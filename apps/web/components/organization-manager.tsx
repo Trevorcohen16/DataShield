@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import { OrganizationUsage } from "@/components/organization-usage";
 
 type DashboardRole = "owner" | "admin" | "viewer";
 type Organization = {
@@ -296,6 +297,8 @@ export function OrganizationManager({ role }: { role: DashboardRole }) {
           </div>
         )}
       </section>
+
+      {selectedOrganization && <OrganizationUsage organizationId={selectedOrganization.id} />}
 
       {selectedOrganization && (
         <section className="panel-card manager-card" id="api-keys">
