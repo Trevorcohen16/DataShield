@@ -224,3 +224,18 @@ h2 { margin: 0 0 4px; font: 700 15px Manrope, sans-serif; letter-spacing: -.25px
   .activity-row { flex-wrap: wrap; }
   .activity-row time { width: calc(100% - 22px); margin-left: 22px; text-align: left; }
 }
+
+/* Organization usage dashboard */
+.usage-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin: 0 0 18px; }
+.usage-filters label { display: grid; gap: 6px; color: #53647c; font-size: 10px; font-weight: 700; }
+.usage-filters input { min-height: 36px; padding: 0 9px; border: 1px solid #dce4ef; border-radius: 7px; background: #fff; color: var(--ink); font: 11px 'DM Sans', sans-serif; }
+.usage-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.usage-metrics article { min-width: 0; padding: 15px; border: 1px solid var(--line); border-radius: 8px; background: #fbfcfe; }
+.usage-metrics article span, .usage-metrics article small { display: block; color: #78879b; font-size: 10px; }
+.usage-metrics article strong { display: block; margin: 9px 0 4px; color: var(--ink); font: 700 23px Manrope, sans-serif; overflow-wrap: anywhere; }
+.usage-metrics article small { font-size: 9px; line-height: 1.45; }
+.usage-breakdown { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+.usage-breakdown div { display: flex; justify-content: space-between; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 7px; color: #63738a; font-size: 11px; }
+.usage-breakdown strong { color: var(--ink); }
+.usage-privacy-note { margin: 14px 0 0; color: #8492a6; font-size: 10px; line-height: 1.5; }
+@media (max-width: 760px) { .usage-metrics { grid-template-columns: 1fr; } .usage-breakdown { grid-template-columns: 1fr; } }
