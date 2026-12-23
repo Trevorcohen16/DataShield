@@ -257,3 +257,53 @@ export function sanitizeAuditEventListResponse(value: unknown): AuditEventSummar
   if (events.some((event) => event === null)) return null;
   return events as AuditEventSummary[];
 }
+
+
+export type UsageSummary = {
+  organization_id: string;
+  total_requests: number;
+  inspect_requests: number;
+  anonymize_requests: number;
+  inspected_characters: number;
+  average_duration_ms: number;
+  period_start: string | null;
+  period_end: string | null;
+};
+
+export function sanitizeUsageSummaryResponse(
+  value: unknown,
+  expectedOrganizationId: string,
+): UsageSummary | null {
+  if (!isRecord(value)) return null;
+  const integerFields = [
+    "total_requests",
+    "inspect_requests",
+    "anonymize_requests",
+    "inspected_characters",
+  ] as const;
+  if (
+    value.organization_id !== expectedOrganizationId ||
+    !integerFields.every((field) =>
+      typeof value[field] === "number" &&
+      Number.isSafeInteger(value[field]) &&
+      value[field] >= 0
+    ) ||
+    value.inspect_requests + value.anonymize_requests !== value.total_requests ||
+    typeof value.average_duration_ms !== "number" ||
+    !Number.isFinite(value.average_duration_ms) ||
+    value.average_duration_ms < 0 ||
+    !isNullableDate(value.period_start) ||
+    !isNullableDate(value.period_end)
+  ) return null;
+
+  return {
+    organization_id: value.organization_id,
+    total_requests: value.total_requests,
+    inspect_requests: value.inspect_requests,
+    anonymize_requests: value.anonymize_requests,
+    inspected_characters: value.inspected_characters,
+    average_duration_ms: value.average_duration_ms,
+    period_start: value.period_start,
+    period_end: value.period_end,
+  };
+}
