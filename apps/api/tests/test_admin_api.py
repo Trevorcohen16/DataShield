@@ -323,7 +323,7 @@ def test_organization_usage_is_aggregated_filtered_and_tenant_scoped(admin_clien
 
     empty_period = client.get(
         f"/api/v1/admin/organizations/{first_id}/usage"
-        f"?period_start={(now + timedelta(days=1)).isoformat()}",
+        f"?period_start={(now + timedelta(days=1)).isoformat().replace('+00:00', 'Z')}",
         headers=admin_headers(),
     )
     assert empty_period.status_code == 200
