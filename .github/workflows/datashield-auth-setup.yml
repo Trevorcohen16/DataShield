@@ -1,0 +1,58 @@
+name: DataShield authentication setup
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "Run the Better Auth database migration, or create the first owner after migration"
+        required: true
+        type: choice
+        options:
+          - migrate
+          - bootstrap_owner
+
+permissions:
+  contents: read
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: apps/web
+    env:
+      DATABASE_URL: ${{ secrets.DATASHIELD_DATABASE_URL }}
+      BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
+      BETTER_AUTH_URL: https://datashield-two.vercel.app
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Validate required configuration
+        shell: bash
+        run: |
+          test -n "$DATABASE_URL" || { echo "::error::Add DATASHIELD_DATABASE_URL as a GitHub Actions secret."; exit 1; }
+          test -n "$BETTER_AUTH_SECRET" || { echo "::error::Add BETTER_AUTH_SECRET as a GitHub Actions secret."; exit 1; }
+
+      - name: Install web dependencies
+        run: npm install --no-save --package-lock=false
+
+      - name: Apply Better Auth schema
+        run: npx --yes auth@1.7.30 migrate --config ./lib/auth.ts --yes
+
+      - name: Create the initial DataShield owner
+        if: inputs.action == 'bootstrap_owner'
+        env:
+          DATASHIELD_OWNER_INITIAL_PASSWORD: ${{ secrets.DATASHIELD_OWNER_INITIAL_PASSWORD }}
+        shell: bash
+        run: |
+          test -n "$DATASHIELD_OWNER_INITIAL_PASSWORD" || { echo "::error::Add DATASHIELD_OWNER_INITIAL_PASSWORD as a GitHub Actions secret before bootstrapping the owner."; exit 1; }
+          npx --yes auth@1.7.30 create-admin --config ./lib/auth.ts --email mutemacohen@gmail.com --name "DataShield Owner" --role owner --password "$DATASHIELD_OWNER_INITIAL_PASSWORD"
