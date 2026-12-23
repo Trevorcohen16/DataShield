@@ -14,6 +14,7 @@ import {
   POST as createKey,
 } from "@/app/api/dashboard/organizations/[organizationId]/keys/route";
 import { DELETE as revokeKey } from "@/app/api/dashboard/keys/[keyId]/route";
+import { GET as getOrganizationUsage } from "@/app/api/dashboard/organizations/[organizationId]/usage/route";
 
 const organizationId = "123e4567-e89b-42d3-a456-426614174000";
 const keyId = "123e4567-e89b-42d3-a456-426614174001";
@@ -256,5 +257,133 @@ describe("dashboard BFF route integration boundaries", () => {
     expect(response.status).toBe(403);
     expect(requireDashboardRole).not.toHaveBeenCalled();
     expect(callDataShieldAdminAPI).not.toHaveBeenCalled();
+  });
+
+  it("requires an authenticated dashboard role for usage reads", async () => {
+    requireDashboardRole.mockResolvedValueOnce({ ok: false, status: 401 });
+    const response = await getOrganizationUsage(
+      new Request("https://dashboard.example.com"),
+      { params: Promise.resolve({ organizationId }) },
+    );
+    expect(response.status).toBe(401);
+    expect(callDataShieldAdminAPI).not.toHaveBeenCalled();
+  });
+
+  it("allows viewer usage reads and requests only the selected organization", async () => {
+    requireDashboardRole.mockResolvedValueOnce(session("viewer"));
+    callDataShieldAdminAPI.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      data: {
+        organization_id: organizationId,
+        total_requests: 3,
+        inspect_requests: 2,
+        anonymize_requests: 1,
+        inspected_characters: 420,
+        average_duration_ms: 4.5,
+        period_start: null,
+        period_end: null,
+        raw_prompt: "must-not-leak",
+      },
+    });
+    const response = await getOrganizationUsage(
+      new Request("https://dashboard.example.com"),
+      { params: Promise.resolve({ organizationId }) },
+    );
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      organization_id: organizationId,
+      total_requests: 3,
+      inspect_requests: 2,
+      anonymize_requests: 1,
+      inspected_characters: 420,
+      average_duration_ms: 4.5,
+      period_start: null,
+      period_end: null,
+    });
+    expect(callDataShieldAdminAPI).toHaveBeenCalledWith(
+      `/api/v1/admin/organizations/${organizationId}/usage`,
+      "GET",
+    );
+  });
+
+  it("rejects malformed organization identifiers before upstream access", async () => {
+    const response = await getOrganizationUsage(
+      new Request("https://dashboard.example.com"),
+      { params: Promise.resolve({ organizationId: "../../admin" }) },
+    );
+    expect(response.status).toBe(400);
+    expect(callDataShieldAdminAPI).not.toHaveBeenCalled();
+  });
+
+  it("rejects invalid and reversed usage date filters", async () => {
+    const invalid = await getOrganizationUsage(
+      new Request("https://dashboard.example.com?period_start=not-a-date"),
+      { params: Promise.resolve({ organizationId }) },
+    );
+    expect(invalid.status).toBe(400);
+
+    const reversed = await getOrganizationUsage(
+      new Request("https://dashboard.example.com?period_start=2026-12-20T00%3A00%3A00Z&period_end=2026-12-01T00%3A00%3A00Z"),
+      { params: Promise.resolve({ organizationId }) },
+    );
+    expect(reversed.status).toBe(400);
+    expect(callDataShieldAdminAPI).not.toHaveBeenCalled();
+  });
+
+  it("propagates upstream usage errors without fabricating data", async () => {
+    callDataShieldAdminAPI.mockResolvedValueOnce({
+      ok: false,
+      status: 503,
+      error: "DataShield API is unavailable.",
+    });
+    const response = await getOrganizationUsage(
+      new Request("https://dashboard.example.com"),
+      { params: Promise.resolve({ organizationId }) },
+    );
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ error: "DataShield API is unavailable." });
+  });
+
+  it("rejects usage summaries for another organization or with invalid metrics", async () => {
+    callDataShieldAdminAPI.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      data: {
+        organization_id: keyId,
+        total_requests: 1,
+        inspect_requests: 1,
+        anonymize_requests: 0,
+        inspected_characters: 10,
+        average_duration_ms: 1,
+        period_start: null,
+        period_end: null,
+      },
+    });
+    const foreign = await getOrganizationUsage(
+      new Request("https://dashboard.example.com"),
+      { params: Promise.resolve({ organizationId }) },
+    );
+    expect(foreign.status).toBe(502);
+
+    callDataShieldAdminAPI.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      data: {
+        organization_id: organizationId,
+        total_requests: 2,
+        inspect_requests: 1,
+        anonymize_requests: 0,
+        inspected_characters: 10,
+        average_duration_ms: 1,
+        period_start: null,
+        period_end: null,
+      },
+    });
+    const inconsistent = await getOrganizationUsage(
+      new Request("https://dashboard.example.com"),
+      { params: Promise.resolve({ organizationId }) },
+    );
+    expect(inconsistent.status).toBe(502);
   });
 });
