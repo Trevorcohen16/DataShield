@@ -1,4 +1,5 @@
 import hashlib
+from datetime import datetime, timedelta, timezone
 
 import pytest
 from fastapi.testclient import TestClient
@@ -8,7 +9,7 @@ from sqlalchemy.pool import StaticPool
 
 from app.db import Base, get_db
 from app.main import app
-from app.models import APIKey, AuditEvent
+from app.models import APIKey, AuditEvent, UsageEvent
 
 ADMIN_KEY = "datashield-test-admin-secret"
 
@@ -249,3 +250,105 @@ def test_audit_event_listing_is_paginated_filtered_and_omits_details(admin_clien
         ).first()
         assert event is not None
         assert event.details
+
+def test_organization_usage_is_aggregated_filtered_and_tenant_scoped(admin_client):
+    client, test_session = admin_client
+    first = client.post(
+        "/api/v1/admin/organizations",
+        headers=admin_headers(),
+        json={"name": "Usage One", "slug": "usage-one"},
+    )
+    second = client.post(
+        "/api/v1/admin/organizations",
+        headers=admin_headers(),
+        json={"name": "Usage Two", "slug": "usage-two"},
+    )
+    assert first.status_code == 201
+    assert second.status_code == 201
+    first_id = first.json()["id"]
+    second_id = second.json()["id"]
+
+    now = datetime.now(timezone.utc)
+    start = now - timedelta(days=2)
+    middle = now - timedelta(days=1)
+    end = now - timedelta(hours=1)
+    with test_session() as session:
+        session.add_all([
+            UsageEvent(
+                organization_id=first_id,
+                operation="inspect",
+                inspected_characters=100,
+                duration_ms=10,
+                created_at=start,
+            ),
+            UsageEvent(
+                organization_id=first_id,
+                operation="anonymize",
+                inspected_characters=300,
+                duration_ms=30,
+                created_at=middle,
+            ),
+            UsageEvent(
+                organization_id=second_id,
+                operation="inspect",
+                inspected_characters=999,
+                duration_ms=99,
+                created_at=middle,
+            ),
+        ])
+        session.commit()
+
+    response = client.get(
+        f"/api/v1/admin/organizations/{first_id}/usage",
+        headers=admin_headers(),
+    )
+    assert response.status_code == 200
+    assert response.json()["organization_id"] == first_id
+    assert response.json()["total_requests"] == 2
+    assert response.json()["inspect_requests"] == 1
+    assert response.json()["anonymize_requests"] == 1
+    assert response.json()["inspected_characters"] == 400
+    assert response.json()["average_duration_ms"] == 20.0
+
+    filtered = client.get(
+        f"/api/v1/admin/organizations/{first_id}/usage"
+        f"?period_start={middle.isoformat()}&period_end={end.isoformat()}",
+        headers=admin_headers(),
+    )
+    assert filtered.status_code == 200
+    assert filtered.json()["total_requests"] == 1
+    assert filtered.json()["inspect_requests"] == 0
+    assert filtered.json()["anonymize_requests"] == 1
+    assert filtered.json()["inspected_characters"] == 300
+
+    empty_period = client.get(
+        f"/api/v1/admin/organizations/{first_id}/usage"
+        f"?period_start={(now + timedelta(days=1)).isoformat()}",
+        headers=admin_headers(),
+    )
+    assert empty_period.status_code == 200
+    assert empty_period.json()["total_requests"] == 0
+    assert empty_period.json()["inspected_characters"] == 0
+
+    missing = client.get(
+        "/api/v1/admin/organizations/00000000-0000-4000-8000-000000000000/usage",
+        headers=admin_headers(),
+    )
+    assert missing.status_code == 404
+
+
+def test_organization_usage_rejects_reversed_period(admin_client):
+    client, _ = admin_client
+    created = client.post(
+        "/api/v1/admin/organizations",
+        headers=admin_headers(),
+        json={"name": "Usage Dates", "slug": "usage-dates"},
+    )
+    organization_id = created.json()["id"]
+    response = client.get(
+        f"/api/v1/admin/organizations/{organization_id}/usage"
+        "?period_start=2026-12-20T00:00:00Z&period_end=2026-12-01T00:00:00Z",
+        headers=admin_headers(),
+    )
+    assert response.status_code == 422
+
