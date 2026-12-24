@@ -257,3 +257,53 @@ h2 { margin: 0 0 4px; font: 700 15px Manrope, sans-serif; letter-spacing: -.25px
  .ds-shell{display:block}.ds-sidebar{position:fixed;left:0;top:0;bottom:0;height:100dvh;width:min(300px,84vw);transform:translateX(-105%);transition:transform .22s ease;box-shadow:12px 0 35px #10213b1a}.ds-sidebar.is-open{transform:translateX(0)}.ds-backdrop{display:block;position:fixed;inset:0;z-index:35;border:0;background:#0c172b70}.ds-menu-toggle{display:flex;width:38px;height:38px;flex-direction:column;justify-content:center;gap:5px;padding:9px;border:1px solid #e6ebf2;border-radius:9px;background:#fff}.ds-menu-toggle span{height:2px;width:100%;border-radius:2px;background:#42536c}.ds-topbar{height:62px;padding:0 16px;gap:12px}.ds-breadcrumb{margin-right:auto;font-size:11px;gap:8px}.ds-user{gap:8px}.ds-role{font-size:8px;padding:5px 7px}.ds-avatar{width:31px;height:31px}.ds-content{padding:27px 17px 30px}.ds-content .welcome-row{gap:14px}.ds-content .organization-form{grid-template-columns:1fr}.ds-content .key-form{grid-template-columns:1fr}.ds-content .manager-card{padding:16px}.ds-content .panel-card{padding:16px}
 }
 @media(max-width:480px){.ds-content{padding:23px 14px 28px}.ds-topbar{padding:0 12px}.ds-breadcrumb{font-size:10px}.ds-role{display:none}.ds-content .metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ds-content .metric-card{padding:12px}.ds-content .manager-table{min-width:620px}}
+
+
+/* Accessibility pass: comfortable, readable type sizes on phones and desktop */
+html { font-size: 16px; }
+body { font-size: 16px; line-height: 1.65; }
+.ds-nav-link { font-size: 15px; min-height: 48px; }
+.ds-nav-caption { font-size: 11px; }
+.ds-brand strong { font-size: 19px; }
+.ds-brand small { font-size: 10px; }
+.ds-secure-indicator strong { font-size: 12px; }
+.ds-secure-indicator small, .ds-github-link { font-size: 11px; }
+.ds-breadcrumb { font-size: 14px; }
+.ds-role { font-size: 11px; }
+.ds-avatar { font-size: 13px; }
+.ds-content p { font-size: 15px; line-height: 1.7; }
+.ds-content label { font-size: 14px; }
+.ds-content input, .ds-content select, .ds-content textarea {
+  font-size: 16px !important;
+  line-height: 1.5;
+}
+.ds-content button, .ds-content .primary-button { font-size: 15px; min-height: 44px; }
+.ds-content small, .ds-content .manager-footnote, .ds-content .usage-privacy-note { font-size: 12px; line-height: 1.6; }
+.ds-content .eyebrow, .ds-content .section-kicker { font-size: 12px; letter-spacing: 1.2px; }
+.ds-content .capability-card p { font-size: 14px; }
+.ds-content .capability-card span { font-size: 11px; }
+.ds-content .activity-main strong { font-size: 14px; }
+.ds-content .activity-main p, .ds-content .activity-row time { font-size: 13px; }
+.ds-content .activity-main small { font-size: 12px; }
+.ds-content .usage-filters label, .ds-content .activity-filters label { font-size: 13px; }
+.ds-content .usage-metrics article span { font-size: 13px; }
+.ds-content .usage-metrics article small { font-size: 12px; }
+.ds-content .usage-breakdown { font-size: 14px; }
+.ds-content .status-tag { font-size: 11px; }
+@media (max-width: 800px) {
+  body { font-size: 16px; }
+  .ds-nav-link { font-size: 16px; min-height: 52px; }
+  .ds-breadcrumb { font-size: 13px; }
+  .ds-content { padding: 28px 18px 34px; }
+  .ds-content h1 { font-size: clamp(30px, 8vw, 38px); line-height: 1.2; }
+  .ds-content h2 { font-size: 23px; line-height: 1.3; }
+  .ds-content h3 { font-size: 18px; line-height: 1.4; }
+  .ds-content p { font-size: 16px; }
+  .ds-content label { font-size: 15px; }
+  .ds-content input, .ds-content select, .ds-content textarea { min-height: 48px; }
+  .ds-content button, .ds-content .primary-button { font-size: 16px; min-height: 48px; }
+  .ds-content .manager-footnote, .ds-content small { font-size: 13px; }
+  .ds-content .activity-main strong { font-size: 15px; }
+  .ds-content .activity-main p, .ds-content .activity-row time { font-size: 14px; }
+  .ds-content .usage-breakdown { font-size: 15px; }
+}
