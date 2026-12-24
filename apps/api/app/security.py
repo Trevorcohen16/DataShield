@@ -203,10 +203,13 @@ organization_rate_limiter = _build_rate_limiter(
     window_seconds=int(os.getenv("DATASHIELD_ORG_RATE_WINDOW_SECONDS", str(rate_window_seconds))),
     namespace="datashield:rate-limit:organization:v1",
 )
-admin_rate_limiter = _build_rate_limiter(
+# Administrative dashboard traffic is served by one Render instance today.
+# Keep this small control-plane quota process-local so an optional Redis outage
+# cannot take organization/key management offline. Revisit with a shared limiter
+# before increasing the API service instance count.
+admin_rate_limiter = InMemoryRateLimiter(
     limit=int(os.getenv("DATASHIELD_ADMIN_RATE_LIMIT", "300")),
     window_seconds=int(os.getenv("DATASHIELD_ADMIN_RATE_WINDOW_SECONDS", str(rate_window_seconds))),
-    namespace="datashield:rate-limit:admin:v1",
 )
 
 
