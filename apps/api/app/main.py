@@ -24,7 +24,7 @@ from app.schemas import (
     OrganizationResponse,
     UsageSummaryResponse,
 )
-from app.security import api_key_auth, enforce_rate_limit, require_admin_key
+from app.security import api_key_auth, enforce_admin_rate_limit, enforce_rate_limit, require_admin_key
 from app.services.api_keys import (
     AuthenticatedAPIKey,
     create_api_key,
@@ -168,7 +168,7 @@ def create_organization(
     _: None = Depends(require_admin_key),
     session: Session = Depends(get_db),
 ) -> OrganizationResponse:
-    enforce_rate_limit(request)
+    enforce_admin_rate_limit(request)
     name = payload.name.strip()
     if not name:
         raise HTTPException(status_code=422, detail="Organization name cannot be blank")
@@ -216,7 +216,7 @@ def issue_organization_api_key(
     _: None = Depends(require_admin_key),
     session: Session = Depends(get_db),
 ) -> APIKeyCreatedResponse:
-    enforce_rate_limit(request)
+    enforce_admin_rate_limit(request)
     organization = session.get(Organization, organization_id)
     if organization is None:
         raise HTTPException(status_code=404, detail="Organization not found")
@@ -272,7 +272,7 @@ def revoke_organization_api_key(
     _: None = Depends(require_admin_key),
     session: Session = Depends(get_db),
 ) -> APIKeyRevokedResponse:
-    enforce_rate_limit(request)
+    enforce_admin_rate_limit(request)
     record = session.get(APIKey, key_id)
     if record is None:
         raise HTTPException(status_code=404, detail="API key not found")
@@ -306,7 +306,7 @@ def list_organizations(
     _: None = Depends(require_admin_key),
     session: Session = Depends(get_db),
 ) -> list[OrganizationResponse]:
-    enforce_rate_limit(request)
+    enforce_admin_rate_limit(request)
     records = session.scalars(
         select(Organization)
         .order_by(Organization.created_at.desc())
@@ -339,7 +339,7 @@ def list_organization_api_keys(
     _: None = Depends(require_admin_key),
     session: Session = Depends(get_db),
 ) -> list[APIKeySummary]:
-    enforce_rate_limit(request)
+    enforce_admin_rate_limit(request)
     organization = session.get(Organization, organization_id)
     if organization is None:
         raise HTTPException(status_code=404, detail="Organization not found")
@@ -382,7 +382,7 @@ def get_organization_usage(
     _: None = Depends(require_admin_key),
     session: Session = Depends(get_db),
 ) -> UsageSummaryResponse:
-    enforce_rate_limit(request)
+    enforce_admin_rate_limit(request)
     if period_start is not None and period_end is not None and period_start > period_end:
         raise HTTPException(status_code=422, detail="period_start must not exceed period_end")
     if session.get(Organization, organization_id) is None:
@@ -427,7 +427,7 @@ def list_audit_events(
     _: None = Depends(require_admin_key),
     session: Session = Depends(get_db),
 ) -> list[AuditEventSummary]:
-    enforce_rate_limit(request)
+    enforce_admin_rate_limit(request)
     statement = select(AuditEvent)
     if organization_id is not None:
         statement = statement.where(AuditEvent.organization_id == organization_id)
