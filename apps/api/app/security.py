@@ -203,6 +203,11 @@ organization_rate_limiter = _build_rate_limiter(
     window_seconds=int(os.getenv("DATASHIELD_ORG_RATE_WINDOW_SECONDS", str(rate_window_seconds))),
     namespace="datashield:rate-limit:organization:v1",
 )
+admin_rate_limiter = _build_rate_limiter(
+    limit=int(os.getenv("DATASHIELD_ADMIN_RATE_LIMIT", "300")),
+    window_seconds=int(os.getenv("DATASHIELD_ADMIN_RATE_WINDOW_SECONDS", str(rate_window_seconds))),
+    namespace="datashield:rate-limit:admin:v1",
+)
 
 
 def _check_limiter(limiter, identity: str, *, message: str) -> None:
@@ -222,6 +227,20 @@ def _check_limiter(limiter, identity: str, *, message: str) -> None:
             detail=message,
             headers={"Retry-After": str(limiter.window_seconds)},
         )
+
+
+def enforce_admin_rate_limit(request: Request) -> None:
+    """Apply a separate shared quota to authenticated dashboard administration.
+
+    Admin requests use a stable service identity rather than the hosting proxy IP.
+    This prevents unrelated tenants and dashboard refreshes from exhausting the
+    public API's per-IP quota.
+    """
+    _check_limiter(
+        admin_rate_limiter,
+        "bootstrap-admin",
+        message="Administrative rate limit exceeded. Try again shortly.",
+    )
 
 
 def enforce_rate_limit(
