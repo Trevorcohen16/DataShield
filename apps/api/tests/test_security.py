@@ -131,3 +131,35 @@ def test_organization_quota_is_shared_across_distinct_api_keys(monkeypatch):
 
     assert exc.value.status_code == 429
     assert exc.value.detail == "Organization rate limit exceeded. Try again later."
+
+
+def test_admin_rate_limit_isolated_from_public_ip_quota(monkeypatch):
+    from starlette.requests import Request
+    from app import security
+
+    scope = {
+        "type": "http",
+        "http_version": "1.1",
+        "method": "GET",
+        "scheme": "https",
+        "path": "/api/v1/admin/organizations",
+        "raw_path": b"/api/v1/admin/organizations",
+        "query_string": b"",
+        "headers": [],
+        "client": ("127.0.0.1", 12345),
+        "server": ("testserver", 443),
+    }
+    request = Request(scope)
+    public_limiter = InMemoryRateLimiter(limit=1, window_seconds=60)
+    admin_limiter = InMemoryRateLimiter(limit=2, window_seconds=60)
+    assert public_limiter.check("ip:127.0.0.1")
+    monkeypatch.setattr(security, "rate_limiter", public_limiter)
+    monkeypatch.setattr(security, "admin_rate_limiter", admin_limiter)
+
+    security.enforce_admin_rate_limit(request)
+    security.enforce_admin_rate_limit(request)
+    with pytest.raises(Exception) as exc:
+        security.enforce_admin_rate_limit(request)
+
+    assert getattr(exc.value, "status_code", None) == 429
+    assert getattr(exc.value, "detail", None) == "Administrative rate limit exceeded. Try again shortly."
